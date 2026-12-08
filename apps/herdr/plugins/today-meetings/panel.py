@@ -43,7 +43,7 @@ def day_bounds(now):
 
 def parse_time(value):
     if value.get("timeZone") not in ("UTC", "Etc/UTC"):
-        raise FetchError("Kalendern gav ett oväntat tidsformat")
+        raise FetchError("Unexpected calendar time format")
     instant = datetime.fromisoformat(value["dateTime"].replace("Z", "+00:00"))
     return instant.replace(tzinfo=timezone.utc) if instant.tzinfo is None else instant
 
@@ -61,7 +61,7 @@ def remaining(events, now):
         start, end = parse_time(event["start"]), parse_time(event["end"])
         if end > now and start < end_of_day and end > start_of_day:
             result.append((start.astimezone(), end.astimezone(),
-                           clean(event.get("subject") or "(utan ämne)")))
+                           clean(event.get("subject") or "(no subject)")))
     return sorted(result)
 
 
@@ -69,10 +69,10 @@ def read_json(url, token, deadline):
     # Pagination must not forward the bearer token to another host.
     parsed = urllib.parse.urlsplit(url)
     if parsed.scheme != "https" or parsed.netloc != "graph.microsoft.com":
-        raise FetchError("Kalendern gav en oväntad svarslänk")
+        raise FetchError("Unexpected calendar response link")
     budget = deadline - time.monotonic()
     if budget <= 0:
-        raise FetchError("Hämtningen tog för lång tid")
+        raise FetchError("Calendar request timed out")
     request = urllib.request.Request(url, headers={
         "Authorization": "Bearer " + token,
         "Prefer": 'outlook.timezone="UTC"',
@@ -85,14 +85,14 @@ def configured_account():
     """Keep the intended account in user-owned plugin config, outside Git."""
     directory = os.environ.get("HERDR_PLUGIN_CONFIG_DIR")
     if not directory:
-        raise FetchError("Kalenderkontot behöver konfigureras")
+        raise FetchError("Set up the calendar account")
     try:
         account = json.loads((Path(directory) / "settings.json").read_text(encoding="utf-8"))["account"]
         if not isinstance(account, str) or "@" not in account:
             raise ValueError("Invalid account")
         return account.strip().lower()
     except Exception:
-        raise FetchError("Kalenderkontot behöver konfigureras") from None
+        raise FetchError("Set up the calendar account") from None
 
 
 def fetch_events(now):
@@ -105,13 +105,13 @@ def fetch_events(now):
             env=dict(os.environ, WSG_ARENA_NO_RELOGIN="1"),
         )
         if credentials.returncode or not credentials.stdout.strip():
-            raise FetchError("Kalenderinloggningen behöver kontrolleras")
+            raise FetchError("Calendar sign-in needs attention")
         account = configured_account()
         token = credentials.stdout.strip()
         profile = read_json(GRAPH + "/me?$select=mail,userPrincipalName", token, deadline)
         identities = {str(profile.get(k) or "").lower() for k in ("mail", "userPrincipalName")}
         if account not in identities:
-            raise FetchError("Kalenderkopplingen använder ett annat konto")
+            raise FetchError("A different calendar account is signed in")
         start, end = day_bounds(now)
         query = urllib.parse.urlencode({
             "startDateTime": start.isoformat(), "endDateTime": end.isoformat(),
@@ -124,49 +124,49 @@ def fetch_events(now):
             data = read_json(url, token, deadline)
             page = data["value"]
             if not isinstance(page, list):
-                raise FetchError("Kalendern gav ett oväntat svar")
+                raise FetchError("Unexpected calendar response")
             events.extend(page)
             url = data.get("@odata.nextLink")
             if not url:
                 # Validate before replacing the previous successful snapshot.
                 remaining(events, now)
                 return events
-        raise FetchError("För många kalenderposter för att visa hela dagen")
+        raise FetchError("Too many events to show the full day")
     except urllib.error.HTTPError as error:
         if error.code in (401, 403):
-            raise FetchError("Kalenderinloggningen behöver kontrolleras") from None
-        raise FetchError("Kunde inte hämta kalendern") from None
+            raise FetchError("Calendar sign-in needs attention") from None
+        raise FetchError("Could not fetch the calendar") from None
     except (TimeoutError, subprocess.TimeoutExpired):
-        raise FetchError("Hämtningen tog för lång tid") from None
+        raise FetchError("Calendar request timed out") from None
     except FetchError:
         raise
     except Exception:
-        raise FetchError("Kunde inte hämta kalendern") from None
+        raise FetchError("Could not fetch the calendar") from None
 
 
 def lines_for(events, now, updated, error, width, loading=False):
     width = max(10, width - 2)
-    lines = ["DAGENS MÖTEN", now.strftime("%Y-%m-%d  ·  %H:%M"), ""]
+    lines = ["TODAY'S MEETINGS", now.strftime("%Y-%m-%d  ·  %H:%M"), ""]
     if loading:
-        lines += ["Hämtar kalendern…", ""]
+        lines += ["Fetching calendar…", ""]
     if error:
         lines += textwrap.wrap("⚠ " + error, width) + [""]
     if updated is None:
-        lines += ["Ingen hämtad kalenderdata ännu."]
+        lines += ["No calendar data available yet."]
     else:
         meetings = remaining(events, now)
         if error:
-            lines += ["Visar senast hämtade uppgifter.", ""]
-        lines += [f"{len(meetings)} möten kvar i dag", ""]
+            lines += ["Showing last fetched data.", ""]
+        lines += [f"{len(meetings)} meeting{'s' if len(meetings) != 1 else ''} left today", ""]
         if not meetings:
-            lines += ["Inga fler möten i dag."]
+            lines += ["No more meetings today."]
         for start, end, subject in meetings:
-            state = "PÅGÅR" if start <= now else ""
+            state = "NOW" if start <= now else ""
             lines.append(f"{start:%H:%M}–{end:%H:%M}  {state}".rstrip())
-            lines += textwrap.wrap(subject, width, break_long_words=True) or ["(utan ämne)"]
+            lines += textwrap.wrap(subject, width, break_long_words=True) or ["(no subject)"]
             lines.append("")
-    lines += ["", "Uppdaterad: " + (updated.strftime("%H:%M:%S") if updated else "—"),
-              "Uppdateras varje minut", "Ctrl+C stänger panelen"]
+    lines += ["", "Updated: " + (updated.strftime("%H:%M:%S") if updated else "—"),
+              "Refreshes every minute", "Ctrl+C to close"]
     return lines
 
 
@@ -174,7 +174,7 @@ def draw(lines):
     size = shutil.get_terminal_size((42, 40))
     available = max(1, size.lines - 1)
     if len(lines) > available:
-        lines = lines[:max(0, available - 1)] + ["… öka panelhöjden för mer"]
+        lines = lines[:max(0, available - 1)] + ["… increase panel height for more"]
     # Leave a margin for wide glyphs; clean() removes embedded terminal controls.
     output = "\n".join(clean(line)[:max(1, size.columns - 2)] for line in lines)
     sys.stdout.write("\033[H\033[2J" + output)

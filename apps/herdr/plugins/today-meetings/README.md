@@ -1,7 +1,7 @@
 # Today's meetings
 
 A read-only Herdr plugin pane showing ongoing and remaining meetings today from
-the existing work Outlook connection. The UI is Swedish. It refreshes every
+the existing work Outlook connection. The UI is English; meeting titles retain their original language. It refreshes every
 minute and marks stale data explicitly when a fetch fails. Calendar data and
 credentials stay in memory; no calendar snapshots are saved or committed.
 

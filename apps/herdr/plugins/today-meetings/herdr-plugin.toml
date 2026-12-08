@@ -1,12 +1,12 @@
 id = "tomeo.today-meetings"
 name = "Today's meetings"
-version = "0.1.0"
+version = "0.1.1"
 min_herdr_version = "0.7.0"
 description = "Remaining Outlook meetings in a right-hand terminal panel"
 platforms = ["windows"]
 
 [[panes]]
 id = "today"
-title = "Dagens möten"
+title = "Today's meetings"
 placement = "split"
 command = ["python", "panel.py"]
