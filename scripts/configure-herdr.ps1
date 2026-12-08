@@ -43,6 +43,6 @@ $HerdrPath = if (Get-Command herdr -ErrorAction SilentlyContinue) {
     $env:HERDR_BIN_PATH
 }
 if ($HerdrPath) {
-    & $HerdrPath plugin link (Join-Path $Source 'plugins/today-meetings')
-    if ($LASTEXITCODE -ne 0) { throw 'Could not link tomeo.today-meetings' }
+    & $HerdrPath plugin link (Join-Path $Source 'plugins/webar')
+    if ($LASTEXITCODE -ne 0) { throw 'Could not link tomeo.webar' }
 }

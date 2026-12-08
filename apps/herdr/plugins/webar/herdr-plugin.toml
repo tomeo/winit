@@ -1,0 +1,35 @@
+id = "tomeo.webar"
+name = "webar"
+version = "0.3.0"
+min_herdr_version = "0.7.0"
+description = "Compact Outlook meetings and Site Watch URL panels"
+platforms = ["windows"]
+
+[[panes]]
+id = "today"
+title = "Meetings"
+placement = "split"
+command = ["python", "panel.py"]
+
+[[panes]]
+id = "sites"
+title = "Site Watch"
+placement = "split"
+command = ["python", "site_watch.py"]
+
+[[startup]]
+command = ["python", "follow.py"]
+
+[[events]]
+on = "workspace.focused"
+command = ["python", "follow.py"]
+
+[[events]]
+on = "tab.focused"
+command = ["python", "follow.py"]
+
+[[actions]]
+id = "ensure"
+title = "Show information panels"
+contexts = ["workspace"]
+command = ["python", "follow.py"]

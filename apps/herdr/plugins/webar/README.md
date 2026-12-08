@@ -1,4 +1,4 @@
-# Herdr information panels
+# webar
 
 A read-only Herdr plugin pane showing ongoing and remaining meetings today from
 the existing work Outlook connection. The UI is English; meeting titles retain their original language. It refreshes every
@@ -23,26 +23,48 @@ displayed in Windows local time, including daylight-saving transitions.
 ## Install and open
 
 Run `scripts/configure-herdr.ps1` from the winit checkout to link the plugin.
-Run `herdr plugin config-dir tomeo.today-meetings` to locate the user config
+Run `herdr plugin config-dir tomeo.webar` to locate the user config
 directory. Add `settings.json` there with `{"account":"name@example.com"}` for
 the intended existing account. Do not commit this user config.
 
-Open it from a Herdr pane, passing that pane's current ID explicitly:
+## Automatic workspace following
+
+The plugin keeps one shared Meetings/Site Watch pair and moves the live panes to
+whichever workspace/tab becomes active. Existing and newly created workspaces
+are covered on focus. This avoids starting duplicate fetchers for every tab.
+Focus hooks are short-lived and serialized with a Windows file lock. A registry
+under `HERDR_PLUGIN_STATE_DIR` stores terminal IDs only, scoped to the session.
+It contains no calendar content, API payloads or credentials.
+
+Linking the plugin registers the hooks. To enable the pair immediately in an
+already-running session, invoke its idempotent action once:
 
 ```powershell
-herdr plugin pane open --plugin tomeo.today-meetings --entrypoint today --placement split --target-pane PANE_ID --direction right --no-focus
+herdr plugin action invoke tomeo.webar.ensure
 ```
 
-This creates a normal terminal split in that tab. It does not provide a global
-sidebar across all workspaces. Ctrl+C exits the agenda process; the terminal pane
-can then be closed normally. Repeated open commands create additional panes.
+The same handler runs on server startup. It adopts restored panels only from the
+plugin's own directory and known labels. Restored idle PowerShell panes resume
+the declared provider command with plugin environment restored; shells with any
+running child process are left alone. All work terminals and their processes
+remain running, and moves never request keyboard focus.
+
+The pair stays in a narrow right column, Meetings above Site Watch. With existing
+complex splits it attaches to the rightmost work pane rather than rebuilding the
+layout. Moving out of or into a zoomed tab is deferred, respecting Herdr's zoom
+restriction; changing workspace/tab again after unzooming reconciles it.
+
+Manual pane opening is still supported, but repeated manual open commands create
+additional panes; automatic focus events do not. Disable the plugin to disable
+its focus hooks. It does not create background daemons.
 
 ## Verify
 
 ```powershell
-python apps/herdr/plugins/today-meetings/test_today_meetings.py
-$env:HERDR_PLUGIN_CONFIG_DIR = herdr plugin config-dir tomeo.today-meetings
-python apps/herdr/plugins/today-meetings/panel.py --once
+python apps/herdr/plugins/webar/test_today_meetings.py
+python apps/herdr/plugins/webar/test_follow.py
+$env:HERDR_PLUGIN_CONFIG_DIR = herdr plugin config-dir tomeo.webar
+python apps/herdr/plugins/webar/panel.py --once
 ```
 
 The tests are offline. `--once` reads the real calendar and prints one snapshot;
@@ -64,16 +86,17 @@ are outside this URL list. Query strings and fragments are omitted from URLs;
 full diagnostics and status payloads are not stored. A failed fetch shows an
 explicit warning and marks previously fetched results stale.
 
-Open below the Meetings pane using its current returned ID:
+The automatic handler stacks this below Meetings. For manual placement, use the
+current Meetings pane ID:
 
 ```powershell
-herdr plugin pane open --plugin tomeo.today-meetings --entrypoint sites --placement split --target-pane MEETINGS_PANE_ID --direction down --no-focus
+herdr plugin pane open --plugin tomeo.webar --entrypoint sites --placement split --target-pane MEETINGS_PANE_ID --direction down --no-focus
 ```
 
 This stacks the two panels within the right-hand column without splitting the
 main work pane. To verify the new provider:
 
 ```powershell
-python apps/herdr/plugins/today-meetings/test_site_watch.py
-python apps/herdr/plugins/today-meetings/site_watch.py --once
+python apps/herdr/plugins/webar/test_site_watch.py
+python apps/herdr/plugins/webar/site_watch.py --once
 ```
