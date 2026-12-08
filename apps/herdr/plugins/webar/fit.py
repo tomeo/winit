@@ -21,7 +21,7 @@ DEFAULT_COLUMNS = 24
 PADDING = 2
 RECHECK_SECONDS = 30
 UNWRAPPED = 10_000
-LABELS = {"today": "Meetings", "sites": "Site Watch"}
+LABELS = {"today": "Meetings", "sites": "Site Watch", "pulse": "Pulse"}
 ROOT = Path(__file__).resolve().parent
 
 
@@ -70,7 +70,7 @@ def record(key, columns):
     temporary.replace(path)
 
 
-def wanted(session=None, keys=("today", "sites")):
+def wanted(session=None, keys=tuple(LABELS)):
     values = []
     for key in keys:
         path = _path(key, session)

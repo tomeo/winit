@@ -1,4 +1,4 @@
-"""Move one shared panel pair to the active Herdr tab using short event hooks.
+"""Move one shared panel set to the active Herdr tab using short event hooks.
 
 Only plugin panes are moved. Existing terminals are never replaced or restarted.
 State contains terminal IDs only; calendar/API data are not persisted.
@@ -17,7 +17,7 @@ import tomllib
 import fit
 
 PLUGIN_ID = "tomeo.webar"
-PANES = {"today": "Meetings", "sites": "Site Watch"}
+PANES = {"today": "Meetings", "sites": "Site Watch", "pulse": "Pulse"}
 ROOT = Path(__file__).resolve().parent
 
 
@@ -105,21 +105,27 @@ def reconcile(api, state, save=lambda: None, wanted=None):
         if anchor is None:
             return "no-anchor"
         anchor_id, ratio = anchor
-        for key, direction in (("today", "right"), ("sites", "down")):
+        order = list(PANES)
+        for index, key in enumerate(order):
             existing = panes.get(key)
-            sites_here = panes.get("sites")
-            place_above_sites = (key == "today" and sites_here is not None
-                                 and sites_here["tab_id"] == target)
-            if place_above_sites:
-                anchor_id, direction, ratio = sites_here["pane_id"], "down", 0.5
             if existing and existing["tab_id"] == target:
-                if key == "today":
-                    anchor_id = existing["pane_id"]
+                anchor_id = existing["pane_id"]
                 continue
+            below = next((panes[k] for k in order[index + 1:]
+                          if k in panes and panes[k]["tab_id"] == target), None)
+            # The top panel goes above any panel already in the column; others
+            # stack below the panel placed before them.
+            place_above = index == 0 and below is not None
+            if place_above:
+                anchor_id, direction, split_ratio = below["pane_id"], "down", 0.5
+            elif index == 0:
+                direction, split_ratio = "right", ratio
+            else:
+                direction, split_ratio = "down", 0.5
             if existing:
                 result = api.call("pane", "move", existing["pane_id"], "--tab", target,
                                   "--split", direction, "--target-pane", anchor_id,
-                                  "--ratio", str(ratio if key == "today" else 0.5), "--no-focus")
+                                  "--ratio", str(split_ratio), "--no-focus")
                 move = result["move_result"]
                 if not move.get("changed"):
                     return "deferred"
@@ -129,16 +135,15 @@ def reconcile(api, state, save=lambda: None, wanted=None):
                                   "--entrypoint", key, "--placement", "split",
                                   "--target-pane", anchor_id, "--direction", direction, "--no-focus")
                 pane = result["plugin_pane"]["pane"]
-                if key == "today" and abs(ratio - 0.5) > 0.001:
+                if direction == "right" and abs(split_ratio - 0.5) > 0.001:
                     api.call("pane", "resize", "--pane", pane["pane_id"], "--direction",
-                             "right" if ratio > 0.5 else "left", "--amount", str(abs(ratio - 0.5)))
+                             "right" if split_ratio > 0.5 else "left", "--amount", str(abs(split_ratio - 0.5)))
             state[key] = pane["terminal_id"]
             save()
-            if place_above_sites:
+            if place_above:
                 api.call("pane", "swap", "--source-pane", pane["pane_id"],
-                         "--target-pane", sites_here["pane_id"])
-            if key == "today":
-                anchor_id = pane["pane_id"]
+                         "--target-pane", below["pane_id"])
+            anchor_id = pane["pane_id"]
     return "focus-changed"
 
 

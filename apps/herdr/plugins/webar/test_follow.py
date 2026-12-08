@@ -24,7 +24,8 @@ class FakeHerdr:
         self.panes = [pane("w1:p1", "main1", "w1:t1"), pane("w2:p1", "main2", "w2:t1"),
                       pane("w3:p1", "main3", "w3:t1"),
                       pane("w1:p2", "calendar", "w1:t1", "Meetings"),
-                      pane("w1:p3", "sites", "w1:t1", "Site Watch")]
+                      pane("w1:p3", "sites", "w1:t1", "Site Watch"),
+                      pane("w1:p4", "pulse", "w1:t1", "Pulse")]
         self.calls, self.zoomed, self.race = [], set(), False
 
     def snapshot(self):
@@ -61,23 +62,23 @@ class FollowTests(unittest.TestCase):
     def test_move_pair_and_repeated_events_do_not_duplicate(self):
         api, state = FakeHerdr(), {}
         self.assertEqual(follow.reconcile(api,state),"ready")
-        self.assertEqual(len(api.calls),2)
+        self.assertEqual(len(api.calls),3)
         self.assertTrue(all("--no-focus" in call for call in api.calls))
-        self.assertEqual(state,{"today":"calendar","sites":"sites"})
+        self.assertEqual(state,{"today":"calendar","sites":"sites","pulse":"pulse"})
         self.assertEqual(follow.reconcile(api,state),"ready")
-        self.assertEqual(len(api.calls),2)
-        self.assertEqual(len(api.panes),5)
+        self.assertEqual(len(api.calls),3)
+        self.assertEqual(len(api.panes),6)
 
     def test_registry_uses_stable_terminal_ids_after_rename(self):
-        api=FakeHerdr(); api.panes[-2]["label"]="Custom label"
-        self.assertEqual(follow.reconcile(api,{"today":"calendar","sites":"sites"}),"ready")
-        self.assertEqual(len(api.calls),2)
+        api=FakeHerdr(); api.panes[3]["label"]="Custom label"
+        self.assertEqual(follow.reconcile(api,{"today":"calendar","sites":"sites","pulse":"pulse"}),"ready")
+        self.assertEqual(len(api.calls),3)
 
     def test_missing_pair_is_opened_once(self):
         api=FakeHerdr(); api.panes=api.panes[:3]
         self.assertEqual(follow.reconcile(api,{}),"ready")
         opens=[c for c in api.calls if c[:3]==("plugin","pane","open")]
-        self.assertEqual(len(opens),2)
+        self.assertEqual(len(opens),3)
 
     def test_focus_race_reconciles_latest_tab(self):
         api=FakeHerdr(); api.race=True
@@ -90,14 +91,24 @@ class FollowTests(unittest.TestCase):
         self.assertEqual(api.calls,[])
 
     def test_partial_move_is_repaired_above_sites(self):
-        api=FakeHerdr(); api.panes[-1]["tab_id"]="w2:t1"; api.panes[-1]["pane_id"]="w2:p3"
+        api=FakeHerdr(); api.panes[4]["tab_id"]="w2:t1"; api.panes[4]["pane_id"]="w2:p3"
         self.assertEqual(follow.reconcile(api,{}),"ready")
         self.assertIn("--split",api.calls[0])
         self.assertEqual(api.calls[0][api.calls[0].index("--split")+1],"down")
         self.assertEqual(api.calls[1][:2],("pane","swap"))
 
+    def test_missing_middle_panel_is_stacked_below_the_top(self):
+        api=FakeHerdr()
+        for index in (3,5):
+            api.panes[index]["tab_id"]="w2:t1"; api.panes[index]["pane_id"]="w2:x"+str(index)
+        self.assertEqual(follow.reconcile(api,{}),"ready")
+        self.assertEqual(len(api.calls),1)
+        call=api.calls[0]
+        self.assertEqual(call[call.index("--target-pane")+1],"w2:x3")
+        self.assertEqual(call[call.index("--split")+1],"down")
+
     def test_unrelated_label_is_not_adopted(self):
-        api=FakeHerdr(); api.panes[-2]["cwd"]=str(ROOT.parent)
+        api=FakeHerdr(); api.panes[3]["cwd"]=str(ROOT.parent)
         found=follow.locate(api.snapshot(),{},ROOT)
         self.assertNotIn("today",found)
 
@@ -106,9 +117,10 @@ class FollowTests(unittest.TestCase):
         with patch.object(follow,"shell_has_children",return_value=False):
             follow.resume_restored_panels(api,{})
         runs=[c for c in api.calls if c[:2]==("pane","run")]
-        self.assertEqual(len(runs),2)
+        self.assertEqual(len(runs),3)
         self.assertTrue(any("panel.py" in c[3] for c in runs))
         self.assertTrue(any("site_watch.py" in c[3] for c in runs))
+        self.assertTrue(any("pulse.py" in c[3] for c in runs))
 
     def test_startup_never_submits_to_busy_shells(self):
         api=FakeHerdr()

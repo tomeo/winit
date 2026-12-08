@@ -1,8 +1,8 @@
 id = "tomeo.webar"
 name = "webar"
-version = "0.3.0"
+version = "0.4.0"
 min_herdr_version = "0.7.0"
-description = "Compact Outlook meetings and Site Watch URL panels"
+description = "Compact Outlook meetings, Site Watch URL and Vartex Pulse panels"
 platforms = ["windows"]
 
 [[panes]]
@@ -16,6 +16,12 @@ id = "sites"
 title = "Site Watch"
 placement = "split"
 command = ["python", "site_watch.py"]
+
+[[panes]]
+id = "pulse"
+title = "Pulse"
+placement = "split"
+command = ["python", "pulse.py"]
 
 [[startup]]
 command = ["python", "follow.py"]

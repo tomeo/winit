@@ -29,7 +29,7 @@ the intended existing account. Do not commit this user config.
 
 ## Automatic workspace following
 
-The plugin keeps one shared Meetings/Site Watch pair and moves the live panes to
+The plugin keeps one shared Meetings/Site Watch/Pulse set and moves the live panes to
 whichever workspace/tab becomes active. Existing and newly created workspaces
 are covered on focus. This avoids starting duplicate fetchers for every tab.
 Focus hooks are short-lived and serialized with a Windows file lock. A registry
@@ -105,4 +105,22 @@ main work pane. To verify the new provider:
 ```powershell
 python apps/herdr/plugins/webar/test_site_watch.py
 python apps/herdr/plugins/webar/site_watch.py --once
+```
+
+## Vartex Pulse
+
+The third pane, below Site Watch, shows the Vartex Pulse verdict: `✓ Pulse OK`
+when every area is within limits, otherwise one line per area, worst first
+(`×` needs attention, `?` status unknown, `!` supplier advisory), with Pulse's
+own short summary wrapped beneath. It is the same verdict as Pulse's fullscreen
+board plus its order matching exceptions.
+
+It reads `https://pulse.vartex.se/api/summary` every 120 seconds with the
+existing `wsg arena token` as a bearer token; Pulse checks the token with Arena
+and applies its normal address rules. Interactive re-login is disabled. Nothing
+is stored. A failed fetch shows a warning and marks the last result stale.
+
+```powershell
+python apps/herdr/plugins/webar/test_pulse.py
+python apps/herdr/plugins/webar/pulse.py --once
 ```
