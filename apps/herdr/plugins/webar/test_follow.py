@@ -116,12 +116,16 @@ class FollowTests(unittest.TestCase):
             follow.resume_restored_panels(api,{})
         self.assertFalse(any(c[:2]==("pane","run") for c in api.calls))
 
-    def test_right_column_ratio_uses_whole_tab_width(self):
+    def test_right_column_width_follows_recorded_content(self):
         api=FakeHerdr(); snap=api.snapshot()
         layout=next(x for x in snap["layouts"] if x["tab_id"]=="w2:t1")
         layout["panes"][0]["rect"]["width"]=73
         _,ratio=follow.select_anchor(snap,"w2:t1",set())
-        self.assertAlmostEqual(ratio,1-36/73)
+        self.assertAlmostEqual(ratio,1-24/73)
+        _,ratio=follow.select_anchor(snap,"w2:t1",set(),30)
+        self.assertAlmostEqual(ratio,1-30/73)
+        _,ratio=follow.select_anchor(snap,"w2:t1",set(),200)
+        self.assertAlmostEqual(ratio,1-48/73)
 
 
 if __name__ == "__main__":

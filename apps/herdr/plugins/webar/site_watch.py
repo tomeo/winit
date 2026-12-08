@@ -15,6 +15,7 @@ import textwrap
 import time
 import urllib.parse
 
+import fit
 from panel import ColoredLine, draw
 
 REFRESH_SECONDS = 120
@@ -130,6 +131,7 @@ def main():
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     problems, error, next_refresh = None, None, 0
+    fitter = fit.Fitter("sites")
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
     try:
@@ -147,6 +149,8 @@ def main():
                 print("\n".join(lines))
                 return 1 if error else 0
             draw(lines)
+            if problems is not None:
+                fitter.update(lines_for(problems, error, fit.UNWRAPPED))
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

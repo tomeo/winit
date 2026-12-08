@@ -49,7 +49,12 @@ the declared provider command with plugin environment restored; shells with any
 running child process are left alone. All work terminals and their processes
 remain running, and moves never request keyboard focus.
 
-The pair stays in a narrow right column, Meetings above Site Watch. With existing
+The pair stays in a right column, Meetings above Site Watch. The column is only as
+wide as the longest line of either panel needs (plus Herdr's pane frame), at least
+16 and at most 48 columns or 40% of the tab; longer lines wrap or are cut. Each
+panel stores one width number per session in the plugin state directory and
+resizes the shared column when its content or terminal size changes, so manual
+widening is undone. With existing
 complex splits it attaches to the rightmost work pane rather than rebuilding the
 layout. Moving out of or into a zoomed tab is deferred, respecting Herdr's zoom
 restriction; changing workspace/tab again after unzooming reconciles it.
@@ -63,6 +68,7 @@ its focus hooks. It does not create background daemons.
 ```powershell
 python apps/herdr/plugins/webar/test_today_meetings.py
 python apps/herdr/plugins/webar/test_follow.py
+python apps/herdr/plugins/webar/test_fit.py
 $env:HERDR_PLUGIN_CONFIG_DIR = herdr plugin config-dir tomeo.webar
 python apps/herdr/plugins/webar/panel.py --once
 ```

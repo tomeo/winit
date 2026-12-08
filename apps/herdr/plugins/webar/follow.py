@@ -6,7 +6,6 @@ State contains terminal IDs only; calendar/API data are not persisted.
 
 import argparse
 import contextlib
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -14,6 +13,8 @@ import subprocess
 import sys
 import time
 import tomllib
+
+import fit
 
 PLUGIN_ID = "tomeo.webar"
 PANES = {"today": "Meetings", "sites": "Site Watch"}
@@ -67,7 +68,7 @@ def locate(snapshot, state, root):
     return found
 
 
-def select_anchor(snapshot, target, owned):
+def select_anchor(snapshot, target, owned, wanted=None):
     layout = next((v for v in snapshot["layouts"] if v["tab_id"] == target), None)
     if not layout or layout.get("zoomed"):
         return None
@@ -79,12 +80,12 @@ def select_anchor(snapshot, target, owned):
                                     v["rect"]["height"], -v["rect"]["y"]), reverse=True)
     anchor = candidates[0]
     total = layout["area"]["width"]
-    desired = max(24, round(total * 0.25))
+    desired = fit.target(total, wanted)
     ratio = max(0.1, min(0.9, 1 - desired / max(1, anchor["rect"]["width"])))
     return anchor["pane_id"], ratio
 
 
-def reconcile(api, state, save=lambda: None):
+def reconcile(api, state, save=lambda: None, wanted=None):
     """Re-read state after each move and follow the latest focus, never old events."""
     for _ in range(6):
         snapshot = api.snapshot()
@@ -100,7 +101,7 @@ def reconcile(api, state, save=lambda: None):
         source_tabs = {pane["tab_id"] for pane in panes.values()}
         if any(v.get("zoomed") for v in snapshot["layouts"] if v["tab_id"] in source_tabs | {target}):
             return "zoomed"
-        anchor = select_anchor(snapshot, target, {v["pane_id"] for v in panes.values()})
+        anchor = select_anchor(snapshot, target, {v["pane_id"] for v in panes.values()}, wanted)
         if anchor is None:
             return "no-anchor"
         anchor_id, ratio = anchor
@@ -231,7 +232,7 @@ def main():
     directory = os.environ.get("HERDR_PLUGIN_STATE_DIR")
     if not directory:
         raise RuntimeError("Plugin state directory is missing")
-    key = hashlib.sha256((args.session or os.environ.get("HERDR_SOCKET_PATH", "default")).encode()).hexdigest()[:16]
+    key = fit.session_key(args.session)
     path = Path(directory) / ("panels-" + key + ".json")
     with locked(path.with_suffix(".lock")):
         try:
@@ -244,7 +245,7 @@ def main():
             temporary.replace(path)
         if os.environ.get("HERDR_PLUGIN_EVENT") == "startup":
             resume_restored_panels(api, state)
-        result = reconcile(api, state, save)
+        result = reconcile(api, state, save, fit.wanted(args.session))
     print(result)
 
 

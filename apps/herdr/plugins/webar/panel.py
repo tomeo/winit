@@ -20,6 +20,8 @@ import urllib.error
 import urllib.parse
 import urllib.request
 
+import fit
+
 GRAPH = "https://graph.microsoft.com/v1.0"
 REFRESH_SECONDS = 60
 BLOCK_TITLES = {"🔒 Upptagen", "🚗 Restid"}
@@ -212,6 +214,7 @@ def main():
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     events, updated, error, fetched_date = [], None, None, None
     next_refresh = 0
+    fitter = fit.Fitter("today")
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
     try:
@@ -237,6 +240,8 @@ def main():
                 print("\n".join(lines))
                 return 1 if error else 0
             draw(lines)
+            if updated is not None:
+                fitter.update(lines_for(events, now, updated, error, fit.UNWRAPPED))
             time.sleep(1)
     except KeyboardInterrupt:
         return 0
