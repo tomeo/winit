@@ -4,10 +4,8 @@
     nasta-mote            en rad, t.ex. "Ledningsmöte 14:00 (om 35 min)"
     nasta-mote --all      de närmaste posterna och vad som sorterats bort
 
-Körs av `ui.tab_bar_right` i ~/AppData/Roaming/herdr/config.toml med ett
-intervall, så den är tyst när något går fel: en traceback i statusraden hjälper
-ingen, och raden ska aldrig vara anledningen till att något ser trasigt ut.
-Felet syns med --all i stället.
+Runs at an interval through `ui.tab_bar_right` in the Herdr config. Failures exit nonzero for status-entry to show a warning.
+Use --all for detailed diagnostics.
 
 Tiderna är svensk väggklocka. Graph svarar i UTC om man inte ber om annat, och
 en Prefer-header med zonen gör att dateTime-strängarna redan står rätt.
@@ -110,10 +108,10 @@ def main():
     now = datetime.now().replace(microsecond=0)
     try:
         found = events(now)
-    except Exception as e:  # tyst i statusraden, tydlig med --all
+    except Exception as e:  # Detailed diagnostics are only shown with --all.
         if show_all:
             sys.exit("Gick inte att läsa kalendern: %s" % e)
-        return
+        raise
     if show_all:
         for ev in found:
             start, end = when(ev)
@@ -132,4 +130,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        sys.exit(1)

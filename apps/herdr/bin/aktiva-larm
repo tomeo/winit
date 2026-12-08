@@ -32,15 +32,16 @@ Två läsningar, för de ligger i var sin ände av API:t:
     wsg arena incidents --json          larmen
     wsg arena get /api/site-watch/status   hela tavlan, med senaste probsvar
 
-Tavlan är ett halvt megabyte, så den läses bara för blockeringarnas skull och
-får misslyckas för sig: går den inte att hämta tappar raden sitt 🚫 men
-behåller larmen.
+The status board is fetched only to count blocked sites. Its fetch may fail
+independently: the row keeps the incidents and displays a partial-data
+warning when the board is unavailable.
 
 WSG_ARENA_NO_RELOGIN stänger av den interaktiva inloggningen: utan den skulle
 ett utgånget Arena-pass starta en webbläsarinloggning var sjättionde sekund
 från statusraden. wsg kollar visserligen om stderr är en terminal, men här är
-det värt att säga rakt ut. När passet gått ut blir raden tyst tills du kör
-`wsg arena login`.
+det värt att säga rakt ut.
+
+An expired session produces a fetch warning until `wsg arena login` succeeds.
 """
 
 import json
@@ -63,7 +64,7 @@ except Exception:
 def arena(args):
     env = dict(os.environ, WSG_ARENA_NO_RELOGIN="1")
     out = subprocess.run(["wsg", "arena"] + args,
-                         capture_output=True, text=True, encoding="utf-8", env=env)
+                         capture_output=True, text=True, encoding="utf-8", env=env, timeout=5)
     if out.returncode != 0:
         raise RuntimeError(out.stderr.strip() or "wsg arena %s: %s" % (args[0], out.returncode))
     return json.loads(out.stdout or "null")
@@ -103,7 +104,7 @@ def main():
     except Exception as e:
         if show_all:
             sys.exit("Gick inte att läsa Site Watch: %s" % e)
-        return
+        raise
     try:
         stopped, board_error = blocked(), None
     except Exception as e:
@@ -131,6 +132,8 @@ def main():
             parts.append("%s %d" % (icon, n))
     if not parts:
         parts.append("✅ Sites OK")
+    if board_error:
+        parts.append("⚠ Site Watch: delvis data")
     if stopped:
         parts.append("%s %d" % (BLOCKED_ICON, len(stopped)))
     # Domänen när hela raden handlar om samma site, larm och blockering
@@ -143,4 +146,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    try:
+        main()
+    except Exception:
+        sys.exit(1)

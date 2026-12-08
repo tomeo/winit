@@ -6,7 +6,7 @@
 Totalen är ryggsäcken: en besvarad tråd arkiveras, så det som ligger kvar är
 det som inte är avklarat. Olästa är det som kommit sedan sist. Läser bara.
 
-Tyst när något går fel — se nasta-mote för varför.
+Failures exit nonzero for status-entry to show a warning.
 """
 
 import json
@@ -26,7 +26,7 @@ def main():
     out = subprocess.run(["wsg", "token", "--scopes", "Mail.ReadWrite"],
                          capture_output=True, text=True)
     if out.returncode != 0:
-        return
+        raise RuntimeError("Token acquisition failed")
     req = urllib.request.Request(
         GRAPH + "/me/mailFolders/inbox?$select=totalItemCount,unreadItemCount")
     req.add_header("Authorization", "Bearer " + out.stdout.strip())
@@ -48,4 +48,4 @@ if __name__ == "__main__":
     try:
         main()
     except Exception:
-        pass
+        sys.exit(1)

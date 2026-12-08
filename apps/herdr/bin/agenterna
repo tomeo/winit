@@ -38,9 +38,8 @@ högerställd, så en post som byter bredd knuffar bara det som står till väns
 om den — och den här byter bredd mest av alla, eftersom ordet är allt från
 "lugnt" till "BEAST MODE". Längst till vänster finns inget att knuffa.
 
-Läser bara, och bara från Herdr-serverns egen socket: inget nät, ingen
-inloggning, inget som kan hänga. Tyst när något går fel — en traceback i
-statusraden hjälper ingen. Felet syns med --all i stället.
+Reads only the local Herdr server socket, with no network or sign-in. Failures exit nonzero for status-entry to show a warning.
+Use --all for detailed diagnostics.
 """
 
 import json
@@ -123,3 +122,4 @@ if __name__ == "__main__":
     except Exception as e:
         if "--all" in sys.argv:
             sys.exit("Gick inte att läsa Herdr: %s" % e)
+        sys.exit(1)

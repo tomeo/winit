@@ -11,9 +11,8 @@ hämtas tillbaka från pagefilen — det är den enda ärliga swap-signalen, fö
 pagefilens storlek säger ingenting (Windows reserverar den i förväg).
 Ansiktet först är hela maskinens humör: 😍 lugnt, 🤯 inget minne kvar.
 
-Körs av `ui.tab_bar_right` i ~/AppData/Roaming/herdr/config.toml med ett
-intervall, så den är tyst när något går fel: en traceback i statusraden hjälper
-ingen. Felet syns med --all i stället.
+Runs at an interval through `ui.tab_bar_right` in the Herdr config. Failures exit nonzero for status-entry to show a warning.
+Use --all for detailed diagnostics.
 
 Allt läses med ctypes rakt mot Win32 och PDH — ingen PowerShell, ingen WMI, för
 raden ska kosta millisekunder, inte sekunder. CPU-procenten och sidor/sekund är
@@ -245,3 +244,4 @@ if __name__ == "__main__":
     except Exception:
         if "--all" in sys.argv:
             raise
+        sys.exit(1)

@@ -19,14 +19,16 @@ agent_panel_sort = "priority"
 # The row is right-aligned: entries with changing widths belong on the left.
 # Keep agents first, followed by machine pressure, then the steadier entries.
 # Agent counts use only the local server socket. Both local metrics refresh
-# every 30 seconds; process startup under load can still cause timeouts.
+# every 30 seconds. status-entry reports provider failures and timeouts.
+# Its 12-second deadline leaves headroom before Herdr stops the command.
+# If Python itself cannot start within 20 seconds, only Herdr can report it.
 tab_bar_right_separator = "  ·  "
 tab_bar_right = [
-  { type = "command", command = 'python %USERPROFILE%\bin\agenterna', interval_seconds = 30, timeout_seconds = 20 },
-  { type = "command", command = 'python %USERPROFILE%\bin\trycket', interval_seconds = 30, timeout_seconds = 20 },
-  { type = "command", command = 'python %USERPROFILE%\bin\aktiva-larm', interval_seconds = 120, timeout_seconds = 20 },
-  { type = "command", command = 'python %USERPROFILE%\bin\inkorgen', interval_seconds = 60, timeout_seconds = 20 },
-  { type = "command", command = 'python %USERPROFILE%\bin\nasta-mote', interval_seconds = 60, timeout_seconds = 20 },
+  { type = "command", command = 'python %USERPROFILE%\bin\status-entry agenterna', interval_seconds = 30, timeout_seconds = 20 },
+  { type = "command", command = 'python %USERPROFILE%\bin\status-entry trycket', interval_seconds = 30, timeout_seconds = 20 },
+  { type = "command", command = 'python %USERPROFILE%\bin\status-entry aktiva-larm', interval_seconds = 120, timeout_seconds = 20 },
+  { type = "command", command = 'python %USERPROFILE%\bin\status-entry inkorgen', interval_seconds = 60, timeout_seconds = 20 },
+  { type = "command", command = 'python %USERPROFILE%\bin\status-entry nasta-mote', interval_seconds = 60, timeout_seconds = 20 },
 ]
 
 [ui.sidebar.agents]
