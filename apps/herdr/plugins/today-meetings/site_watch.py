@@ -15,7 +15,7 @@ import textwrap
 import time
 import urllib.parse
 
-from panel import clean, draw
+from panel import ColoredLine, draw
 
 REFRESH_SECONDS = 120
 OUTCOMES = {
@@ -79,7 +79,7 @@ def select_problems(targets, now=None):
         status = target.get("lastStatus")
         if isinstance(status, int):
             label += " · " + str(status)
-        row = (rank, url, label)
+        row = (rank, url, label, status)
         if url not in by_url or row[0] < by_url[url][0]:
             by_url[url] = row
     return sorted(by_url.values())
@@ -107,7 +107,7 @@ def fetch_problems():
 
 def lines_for(problems, error, width):
     width = max(10, width - 2)
-    lines = [f"SITES · {len(problems)}" if problems else "SITES", ""]
+    lines = []
     if error:
         lines += textwrap.wrap("! " + error + (" · stale" if problems is not None else ""), width) + [""]
     if problems is None:
@@ -116,8 +116,11 @@ def lines_for(problems, error, width):
         return lines
     if not problems:
         lines.append("No saved issues" if error else "✓ All clear")
-    for _, url, label in problems:
-        lines += [label] + textwrap.wrap(url, width, break_long_words=True, break_on_hyphens=False) + [""]
+    for rank, url, _, status in problems:
+        parsed = urllib.parse.urlsplit(url)
+        address = parsed.netloc + (parsed.path if parsed.path != "/" else "")
+        code = str(status) if isinstance(status, int) and 100 <= status <= 599 else "---"
+        lines.append(ColoredLine(f"{code} {address}", "1;31" if rank == 0 else "33"))
     return lines
 
 

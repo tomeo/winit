@@ -147,8 +147,7 @@ def fetch_events(now):
 def lines_for(events, now, updated, error, width, loading=False):
     width = max(10, width - 2)
     meetings = remaining(events, now) if updated is not None else []
-    heading = f"TODAY · {len(meetings)}" if meetings else "TODAY"
-    lines = [heading, ""]
+    lines = []
     if error:
         warning = "! " + error + (" · stale" if updated is not None else "")
         lines += textwrap.wrap(warning, width) + [""]
@@ -166,11 +165,20 @@ def lines_for(events, now, updated, error, width, loading=False):
     return lines
 
 
+class ColoredLine(str):
+    """Plain display text with a trusted color selected by its provider."""
+
+    def __new__(cls, text, color):
+        value = super().__new__(cls, text)
+        value.color = color
+        return value
+
+
 def styled_line(line, index, width):
     # Sanitize external titles before adding our own trusted ANSI sequences.
     text = clean(line)[:max(1, width - 2)]
-    if index == 0:
-        color = "1;36"
+    if isinstance(line, ColoredLine):
+        color = line.color
     elif text.startswith("×"):
         color = "1;31"
     elif text.startswith("!"):
