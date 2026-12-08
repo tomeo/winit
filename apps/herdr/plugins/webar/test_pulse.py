@@ -26,9 +26,9 @@ class PulseTests(unittest.TestCase):
         self.assertEqual(pulse.lines_for(data, None, pulse.fit.UNWRAPPED, titles_only=True),
                          ["× Sites", "? Garp", "! Third parties"])
 
-    def test_exceptions_count_as_problems(self):
+    def test_single_order_exceptions_are_not_shown(self):
         data = {"panels": [panel("Sites", "ok")], "exceptions": [panel("Rull order matching", "issue", "late")]}
-        self.assertEqual(str(pulse.lines_for(data, None, 40)[0]), "× Rull order matching")
+        self.assertEqual(pulse.lines_for(data, None, 40), ["✓ Pulse OK"])
 
     def test_error_keeps_last_result_marked_stale(self):
         data = {"panels": [panel("Sites", "ok")]}

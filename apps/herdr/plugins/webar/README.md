@@ -113,7 +113,8 @@ The third pane, below Site Watch, shows the Vartex Pulse verdict: `✓ Pulse OK`
 when every area is within limits, otherwise one line per area, worst first
 (`×` needs attention, `?` status unknown, `!` supplier advisory), with Pulse's
 own short summary wrapped beneath. It is the same verdict as Pulse's fullscreen
-board plus its order matching exceptions.
+board: general flow stops only. Pulse's per-order matching exceptions are not
+shown.
 
 It reads `https://pulse.vartex.se/api/summary` every 120 seconds with the
 existing `wsg arena token` as a bearer token; Pulse checks the token with Arena

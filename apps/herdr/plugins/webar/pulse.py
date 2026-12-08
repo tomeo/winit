@@ -64,9 +64,13 @@ def fetch_summary():
 
 
 def problems(data):
-    """(mark, color, title, summary) for every area that is not OK, worst first."""
+    """(mark, color, title, summary) for every flow area that is not OK, worst first.
+
+    Pulse's per-order exceptions (order matching) are left out on purpose: the
+    panel is for general flow stops, not single orders.
+    """
     rows = []
-    for panel in list(data.get("panels") or []) + list(data.get("exceptions") or []):
+    for panel in data.get("panels") or []:
         if not isinstance(panel, dict) or panel.get("state") == "ok":
             continue
         state = panel.get("state")
