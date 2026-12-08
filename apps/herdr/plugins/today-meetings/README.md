@@ -2,7 +2,9 @@
 
 A read-only Herdr plugin pane showing ongoing and remaining meetings today from
 the existing work Outlook connection. The UI is English; meeting titles retain their original language. It refreshes every
-minute and marks stale data explicitly when a fetch fails. Calendar data and
+minute and marks stale data explicitly when a fetch fails. Cyan highlights meeting
+times, green marks ongoing meetings and the empty state, and amber marks errors.
+The compact view omits update timestamps and help footers. Calendar data and
 credentials stay in memory; no calendar snapshots are saved or committed.
 
 The account must match the `account` value in the plugin's user-owned

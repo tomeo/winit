@@ -69,7 +69,7 @@ class AgendaTests(unittest.TestCase):
     def test_other_account_is_not_displayed(self):
         credentials = type("Token", (), {"returncode": 0, "stdout": "test-token"})()
         with patch.object(panel.subprocess, "run", return_value=credentials), patch.object(panel, "read_json", return_value={"mail": "other@example.com"}):
-            with self.assertRaisesRegex(panel.FetchError, "different calendar account"):
+            with self.assertRaisesRegex(panel.FetchError, "Wrong account"):
                 panel.fetch_events(self.now)
 
     def test_pagination_never_leaks_bearer_to_other_host(self):
@@ -82,10 +82,10 @@ class AgendaTests(unittest.TestCase):
         empty = "\n".join(panel.lines_for([], self.now, self.now, None, 45))
         error = "\n".join(panel.lines_for([], self.now, None, "Fetch failed", 45))
         stale = "\n".join(panel.lines_for([event(self.now)], self.now, self.now, "Fetch failed", 45))
-        self.assertIn("No more meetings", empty)
-        self.assertNotIn("No more meetings", error)
-        self.assertIn("No calendar data", error)
-        self.assertIn("last fetched", stale)
+        self.assertIn("✓ All done", empty)
+        self.assertNotIn("✓ All done", error)
+        self.assertIn("! Fetch failed", error)
+        self.assertIn("stale", stale)
 
     def test_terminal_controls_are_removed(self):
         title = panel.clean("Meeting\x1b[2J\n\x07title")

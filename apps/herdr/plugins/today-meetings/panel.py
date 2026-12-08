@@ -43,7 +43,7 @@ def day_bounds(now):
 
 def parse_time(value):
     if value.get("timeZone") not in ("UTC", "Etc/UTC"):
-        raise FetchError("Unexpected calendar time format")
+        raise FetchError("Invalid calendar data")
     instant = datetime.fromisoformat(value["dateTime"].replace("Z", "+00:00"))
     return instant.replace(tzinfo=timezone.utc) if instant.tzinfo is None else instant
 
@@ -69,10 +69,10 @@ def read_json(url, token, deadline):
     # Pagination must not forward the bearer token to another host.
     parsed = urllib.parse.urlsplit(url)
     if parsed.scheme != "https" or parsed.netloc != "graph.microsoft.com":
-        raise FetchError("Unexpected calendar response link")
+        raise FetchError("Invalid calendar link")
     budget = deadline - time.monotonic()
     if budget <= 0:
-        raise FetchError("Calendar request timed out")
+        raise FetchError("Timeout")
     request = urllib.request.Request(url, headers={
         "Authorization": "Bearer " + token,
         "Prefer": 'outlook.timezone="UTC"',
@@ -85,14 +85,14 @@ def configured_account():
     """Keep the intended account in user-owned plugin config, outside Git."""
     directory = os.environ.get("HERDR_PLUGIN_CONFIG_DIR")
     if not directory:
-        raise FetchError("Set up the calendar account")
+        raise FetchError("Setup required")
     try:
         account = json.loads((Path(directory) / "settings.json").read_text(encoding="utf-8"))["account"]
         if not isinstance(account, str) or "@" not in account:
             raise ValueError("Invalid account")
         return account.strip().lower()
     except Exception:
-        raise FetchError("Set up the calendar account") from None
+        raise FetchError("Setup required") from None
 
 
 def fetch_events(now):
@@ -105,13 +105,13 @@ def fetch_events(now):
             env=dict(os.environ, WSG_ARENA_NO_RELOGIN="1"),
         )
         if credentials.returncode or not credentials.stdout.strip():
-            raise FetchError("Calendar sign-in needs attention")
+            raise FetchError("Sign-in required")
         account = configured_account()
         token = credentials.stdout.strip()
         profile = read_json(GRAPH + "/me?$select=mail,userPrincipalName", token, deadline)
         identities = {str(profile.get(k) or "").lower() for k in ("mail", "userPrincipalName")}
         if account not in identities:
-            raise FetchError("A different calendar account is signed in")
+            raise FetchError("Wrong account")
         start, end = day_bounds(now)
         query = urllib.parse.urlencode({
             "startDateTime": start.isoformat(), "endDateTime": end.isoformat(),
@@ -124,59 +124,73 @@ def fetch_events(now):
             data = read_json(url, token, deadline)
             page = data["value"]
             if not isinstance(page, list):
-                raise FetchError("Unexpected calendar response")
+                raise FetchError("Invalid calendar data")
             events.extend(page)
             url = data.get("@odata.nextLink")
             if not url:
                 # Validate before replacing the previous successful snapshot.
                 remaining(events, now)
                 return events
-        raise FetchError("Too many events to show the full day")
+        raise FetchError("Too many events")
     except urllib.error.HTTPError as error:
         if error.code in (401, 403):
-            raise FetchError("Calendar sign-in needs attention") from None
-        raise FetchError("Could not fetch the calendar") from None
+            raise FetchError("Sign-in required") from None
+        raise FetchError("Calendar unavailable") from None
     except (TimeoutError, subprocess.TimeoutExpired):
-        raise FetchError("Calendar request timed out") from None
+        raise FetchError("Timeout") from None
     except FetchError:
         raise
     except Exception:
-        raise FetchError("Could not fetch the calendar") from None
+        raise FetchError("Calendar unavailable") from None
 
 
 def lines_for(events, now, updated, error, width, loading=False):
     width = max(10, width - 2)
-    lines = ["TODAY'S MEETINGS", now.strftime("%Y-%m-%d  ·  %H:%M"), ""]
-    if loading:
-        lines += ["Fetching calendar…", ""]
+    meetings = remaining(events, now) if updated is not None else []
+    heading = f"TODAY · {len(meetings)}" if meetings else "TODAY"
+    lines = [heading, ""]
     if error:
-        lines += textwrap.wrap("⚠ " + error, width) + [""]
+        warning = "! " + error + (" · stale" if updated is not None else "")
+        lines += textwrap.wrap(warning, width) + [""]
     if updated is None:
-        lines += ["No calendar data available yet."]
-    else:
-        meetings = remaining(events, now)
-        if error:
-            lines += ["Showing last fetched data.", ""]
-        lines += [f"{len(meetings)} meeting{'s' if len(meetings) != 1 else ''} left today", ""]
-        if not meetings:
-            lines += ["No more meetings today."]
-        for start, end, subject in meetings:
-            state = "NOW" if start <= now else ""
-            lines.append(f"{start:%H:%M}–{end:%H:%M}  {state}".rstrip())
-            lines += textwrap.wrap(subject, width, break_long_words=True) or ["(no subject)"]
-            lines.append("")
-    lines += ["", "Updated: " + (updated.strftime("%H:%M:%S") if updated else "—"),
-              "Refreshes every minute", "Ctrl+C to close"]
+        if not error:
+            lines.append("… Loading")
+        return lines
+    if not meetings:
+        lines.append("No saved meetings" if error else "✓ All done")
+    for start, end, subject in meetings:
+        state = " NOW" if start <= now else ""
+        lines.append(f"{start:%H:%M}–{end:%H:%M}{state}")
+        lines += textwrap.wrap(subject, width, break_long_words=True) or ["(no subject)"]
+        lines.append("")
     return lines
+
+
+def styled_line(line, index, width):
+    # Sanitize external titles before adding our own trusted ANSI sequences.
+    text = clean(line)[:max(1, width - 2)]
+    if index == 0:
+        color = "1;36"
+    elif text.startswith("!"):
+        color = "33"
+    elif text.startswith("✓") or (text.endswith(" NOW") and text[:2].isdigit()):
+        color = "1;32"
+    elif len(text) >= 11 and text[2] == ":" and text[5] == "–":
+        color = "36"
+    elif text.startswith("…") or text == "No saved meetings":
+        color = "2"
+    else:
+        return text
+    return f"\033[{color}m{text}\033[0m"
 
 
 def draw(lines):
     size = shutil.get_terminal_size((42, 40))
     available = max(1, size.lines - 1)
     if len(lines) > available:
-        lines = lines[:max(0, available - 1)] + ["… increase panel height for more"]
-    # Leave a margin for wide glyphs; clean() removes embedded terminal controls.
-    output = "\n".join(clean(line)[:max(1, size.columns - 2)] for line in lines)
+        lines = lines[:max(0, available - 1)] + ["… more below"]
+    output = "\n".join(styled_line(line, index, size.columns)
+                       for index, line in enumerate(lines))
     sys.stdout.write("\033[H\033[2J" + output)
     sys.stdout.flush()
 
