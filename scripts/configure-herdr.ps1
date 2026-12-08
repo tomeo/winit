@@ -35,3 +35,14 @@ if (Get-Command herdr -ErrorAction SilentlyContinue) {
         Write-Host 'No running Herdr server to reload'
     }
 }
+
+# Link the read-only daily agenda without opening or changing any pane layout.
+$HerdrPath = if (Get-Command herdr -ErrorAction SilentlyContinue) {
+    (Get-Command herdr).Source
+} elseif ($env:HERDR_BIN_PATH -and (Test-Path -LiteralPath $env:HERDR_BIN_PATH)) {
+    $env:HERDR_BIN_PATH
+}
+if ($HerdrPath) {
+    & $HerdrPath plugin link (Join-Path $Source 'plugins/today-meetings')
+    if ($LASTEXITCODE -ne 0) { throw 'Could not link tomeo.today-meetings' }
+}
