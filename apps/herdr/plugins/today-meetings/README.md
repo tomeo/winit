@@ -1,4 +1,4 @@
-# Today's meetings
+# Herdr information panels
 
 A read-only Herdr plugin pane showing ongoing and remaining meetings today from
 the existing work Outlook connection. The UI is English; meeting titles retain their original language. It refreshes every
@@ -47,3 +47,31 @@ python apps/herdr/plugins/today-meetings/panel.py --once
 
 The tests are offline. `--once` reads the real calendar and prints one snapshot;
 its output can contain private meeting titles and must not be committed.
+
+## Site Watch
+
+The second pane lists public target URLs with a current problem outcome or an
+open/acknowledged incident. It reads `/api/site-watch/status` through the existing
+`wsg arena` session every 120 seconds, matching the status bar's polling interval.
+It performs no probes or mutations and disables interactive Arena re-login.
+
+Unreachable/content failures are red; degraded/redirect/blocked states are amber.
+Blocked checks remain distinct from site failures. Maintenance and muted targets
+are excluded. Healthy targets are hidden. Supplier incidents without target URLs
+are outside this URL list. Query strings and fragments are omitted from URLs;
+full diagnostics and status payloads are not stored. A failed fetch shows an
+explicit warning and marks previously fetched results stale.
+
+Open below the Meetings pane using its current returned ID:
+
+```powershell
+herdr plugin pane open --plugin tomeo.today-meetings --entrypoint sites --placement split --target-pane MEETINGS_PANE_ID --direction down --no-focus
+```
+
+This stacks the two panels within the right-hand column without splitting the
+main work pane. To verify the new provider:
+
+```powershell
+python apps/herdr/plugins/today-meetings/test_site_watch.py
+python apps/herdr/plugins/today-meetings/site_watch.py --once
+```

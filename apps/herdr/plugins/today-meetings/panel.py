@@ -171,6 +171,8 @@ def styled_line(line, index, width):
     text = clean(line)[:max(1, width - 2)]
     if index == 0:
         color = "1;36"
+    elif text.startswith("×"):
+        color = "1;31"
     elif text.startswith("!"):
         color = "33"
     elif text.startswith("✓") or (text.endswith(" NOW") and text[:2].isdigit()):

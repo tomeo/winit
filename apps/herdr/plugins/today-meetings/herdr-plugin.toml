@@ -1,12 +1,18 @@
 id = "tomeo.today-meetings"
-name = "Today's meetings"
-version = "0.1.2"
+name = "Herdr information panels"
+version = "0.2.0"
 min_herdr_version = "0.7.0"
-description = "Remaining Outlook meetings in a right-hand terminal panel"
+description = "Compact Outlook meetings and Site Watch URL panels"
 platforms = ["windows"]
 
 [[panes]]
 id = "today"
-title = "Today's meetings"
+title = "Meetings"
 placement = "split"
 command = ["python", "panel.py"]
+
+[[panes]]
+id = "sites"
+title = "Site Watch"
+placement = "split"
+command = ["python", "site_watch.py"]

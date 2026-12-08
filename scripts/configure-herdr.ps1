@@ -36,7 +36,7 @@ if (Get-Command herdr -ErrorAction SilentlyContinue) {
     }
 }
 
-# Link the read-only daily agenda without opening or changing any pane layout.
+# Link the read-only information panels without changing the pane layout.
 $HerdrPath = if (Get-Command herdr -ErrorAction SilentlyContinue) {
     (Get-Command herdr).Source
 } elseif ($env:HERDR_BIN_PATH -and (Test-Path -LiteralPath $env:HERDR_BIN_PATH)) {
