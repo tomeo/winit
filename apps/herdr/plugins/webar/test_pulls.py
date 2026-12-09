@@ -21,7 +21,7 @@ class PullsTests(unittest.TestCase):
     def test_each_pr_shows_repo_author_and_title(self):
         out = "\n".join([pr("libellus", "dependabot[bot]", "Bump x", "2026-12-02", number=7),
                          pr("wesports-arena", "tomeo", "Guard retirement of archived copies", "2026-12-05", number=568),
-                         pr("wesports-arena", "erikb", "Fix", "2026-12-01", draft=True, number=145)])
+                         pr("wesports-arena", "erikbulowwesports", "Fix", "2026-12-01", draft=True, number=145)])
         with patch.object(pulls.subprocess, "run", return_value=gh(out + "\n")) as run:
             found = pulls.fetch_pulls()
         self.assertIn("q=is:pr is:open org:Vartex-AB org:Wesports-Scandinavia-AB", run.call_args.args[0])
@@ -38,7 +38,7 @@ class PullsTests(unittest.TestCase):
     def test_short_names(self):
         self.assertEqual([pulls.repo(n) for n in ("wesports-arena", "wesports-data", "robo-mike", "wesports-merx", "VartexAPI")],
                          ["ar", "dt", "rm", "merx", "VartexAPI"])
-        self.assertEqual([pulls.author(n) for n in ("tomeo", "ErikB", "someone")], ["ti", "eb", "someo"])
+        self.assertEqual([pulls.author(n) for n in ("tomeo", "ErikBulowWesports", "someone")], ["ti", "eb", "someo"])
 
     def test_no_open_prs(self):
         with patch.object(pulls.subprocess, "run", return_value=gh("")):
