@@ -1,11 +1,12 @@
-"""Compact, read-only count of open pull requests per GitHub organization.
+"""Compact, read-only list of repositories with open pull requests.
 
-Uses the existing gh sign-in and GitHub's search API, one count per
-organization. Only the counts are shown; nothing is written to disk and gh is
-never allowed to prompt.
+Covers the Vartex-AB and Wesports-Scandinavia-AB GitHub organizations through
+the existing gh sign-in and GitHub's search API. One line per repository with
+open PRs; nothing is written to disk and gh is never allowed to prompt.
 """
 
 import argparse
+from collections import Counter
 import os
 import shutil
 import subprocess
@@ -16,7 +17,7 @@ import time
 import fit
 from panel import ColoredLine, draw
 
-ORGS = (("Vartex", "Vartex-AB"), ("Wesports", "Wesports-Scandinavia-AB"))
+ORGS = ("Vartex-AB", "Wesports-Scandinavia-AB")
 REFRESH_SECONDS = 300
 
 
@@ -24,27 +25,23 @@ class FetchError(Exception):
     """Fixed, safe UI error without raw API diagnostics."""
 
 
-def open_count(org):
-    response = subprocess.run(
-        ["gh", "api", "-X", "GET", "search/issues", "-f", f"q=is:pr is:open org:{org}",
-         "-f", "per_page=1", "--jq", ".total_count"],
-        capture_output=True, text=True, encoding="utf-8", timeout=20,
-        stdin=subprocess.DEVNULL, env=dict(os.environ, GH_PROMPT_DISABLED="1"))
-    value = response.stdout.strip()
-    if response.returncode or not value.isdigit():
-        raise FetchError("GitHub unavailable")
-    return int(value)
-
-
 def fetch_counts():
+    """[(count, repo)] for every repository with open PRs, most first."""
+    query = "is:pr is:open " + " ".join("org:" + org for org in ORGS)
     try:
-        return [(name, open_count(org)) for name, org in ORGS]
+        response = subprocess.run(
+            ["gh", "api", "-X", "GET", "search/issues", "--paginate", "-f", "q=" + query,
+             "-f", "per_page=100", "--jq", ".items[].repository_url"],
+            capture_output=True, text=True, encoding="utf-8", timeout=30,
+            stdin=subprocess.DEVNULL, env=dict(os.environ, GH_PROMPT_DISABLED="1"))
     except subprocess.TimeoutExpired:
         raise FetchError("Timeout") from None
-    except FetchError:
-        raise
     except Exception:
         raise FetchError("GitHub unavailable") from None
+    if response.returncode:
+        raise FetchError("GitHub unavailable")
+    repos = Counter(url.rstrip("/").rsplit("/", 1)[-1] for url in response.stdout.split())
+    return sorted(((count, repo) for repo, count in repos.items()), key=lambda r: (-r[0], r[1].lower()))
 
 
 def lines_for(counts, error, width):
@@ -56,9 +53,10 @@ def lines_for(counts, error, width):
         if not error:
             lines.append("… Loading")
         return lines
-    for name, count in counts:
-        text = f"{count} {'PR' if count == 1 else 'PRs'} {name}"
-        lines.append(ColoredLine(text, "36") if count else text)
+    if not counts:
+        lines.append("✓ No open PRs")
+    for count, repo in counts:
+        lines.append(ColoredLine(f"{count} {repo}", "36"))
     return lines
 
 

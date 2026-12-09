@@ -131,14 +131,14 @@ Panes from earlier versions labelled `Pulse` are adopted and renamed to
 
 ## Open PRs
 
-The fourth pane, titled PRs and below Vartex Pulse, shows the number of open
-pull requests (drafts included) in each GitHub organization, one line each:
-`2 PRs Vartex` (`Vartex-AB`) and `3 PRs Wesports` (`Wesports-Scandinavia-AB`).
-Non-zero counts are cyan.
+The fourth pane, titled PRs and below Vartex Pulse, lists every repository in
+the `Vartex-AB` and `Wesports-Scandinavia-AB` GitHub organizations that has open
+pull requests (drafts included), one line each with the count first, most first:
+`2 wesports-arena`. With none open it shows `✓ No open PRs`.
 
-It asks GitHub's search API for one count per organization through the existing
-`gh` sign-in every 300 seconds, with prompts disabled. Only the counts are
-shown; nothing is stored. A failed fetch shows a warning and marks the last
+It asks GitHub's search API for the open PRs of both organizations through the existing
+`gh` sign-in every 300 seconds, with prompts disabled. Only repository names and
+counts are shown; nothing is stored. A failed fetch shows a warning and marks the last
 counts stale.
 
 ```powershell
