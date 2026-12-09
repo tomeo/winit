@@ -150,12 +150,13 @@ def height_steps(snapshot, pane_id, wanted_rows):
     needs = [wanted_rows.get(by_label[label]) for label in labels]
     # Projects takes the rows nobody needs; it is the panel most worth scrolling.
     spare = labels.index(LABELS["projects"]) if LABELS["projects"] in labels else -1
-    plan = heights(sum(p["rect"]["height"] for p in panes), needs, spare)
-    steps, remaining = [], sum(plan)
+    steps, remaining = [], sum(p["rect"]["height"] for p in panes)
     for index, split in enumerate(splits):
-        # Herdr keeps every split between 10% and 90%; a panel held taller by
-        # that limit takes its rows from the panels below it.
-        desired = max(MIN_RATIO, min(1 - MIN_RATIO, plan[index] / max(1, remaining)))
+        # Herdr keeps every split between 10% and 90%. A panel held taller by
+        # that limit takes rows from the rest, so plan what is left each time.
+        rest = spare - index if spare >= index else -1
+        share = heights(remaining, needs[index:], rest)[0]
+        desired = max(MIN_RATIO, min(1 - MIN_RATIO, share / max(1, remaining)))
         remaining -= round(desired * remaining)
         delta = desired - split["ratio"]
         if abs(delta) * split["rect"]["height"] < 0.5:

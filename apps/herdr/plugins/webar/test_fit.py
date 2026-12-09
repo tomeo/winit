@@ -116,6 +116,11 @@ class HeightTests(unittest.TestCase):
     def test_projects_takes_the_spare_rows_even_when_not_at_the_bottom(self):
         self.assertEqual(fit.heights(50, [5, 6, 4, 7, 3, 4], spare=4), [5, 6, 4, 7, 24, 4])
 
+    def test_rows_lost_to_herdrs_limit_come_from_the_spare_panel(self):
+        snapshot = column_snapshot([5, 5, 9, 6, 24, 4], [0.1, 0.1, 0.209, 0.176, 0.857])
+        needs = {"today": 4, "sites": 4, "pulse": 9, "prs": 6, "projects": 17, "boarding": 6}
+        self.assertEqual(fit.height_steps(snapshot, "p0", needs), [("p5", "up", round(0.857 - 22 / 28, 6))])
+
     def test_recorded_rows_are_read_back(self):
         with tempfile.TemporaryDirectory() as directory, \
                 patch.dict(os.environ, {"HERDR_PLUGIN_STATE_DIR": directory}):
