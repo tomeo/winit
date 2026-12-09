@@ -173,8 +173,8 @@ global work TODO, `~/.codex/TODO.md`: one line per project with the number of
 open items, most first, such as `2 Acta`. The project is the bracketed tag as
 written, so `Outlook` and `Outlook / Vartex` are separate lines.
 
-The projects are grouped under the `## Category` headings of
-`~/.codex/PROJECTS.md`, next to the TODO:
+When `~/.codex/PROJECTS.md` exists, next to the TODO, it is the list of
+projects, grouped under its `## Category` headings:
 
 ```markdown
 ## WSG
@@ -185,13 +185,14 @@ The projects are grouped under the `## Category` headings of
 - Vartex
 ```
 
-A `- name` line takes the projects whose tag is that name or starts with it
-and counts them as one line under that name (`Libellus` takes `Libellus /
-retursystem` and `Libellus/Zendesk`); the longest name wins, and case and spaces
-around `/` do not matter. `- 🔥 name` marks a priority project, shown first in
-its group as `🔥2 Merx`. Projects no line takes are listed
-under Other. Tags listed under `## Inte projekt` are todos rather than projects
-and are left out. Without the file the list stays flat. Set `"categories"` in the
+Only listed projects are shown, also those without open items (name only,
+dimmed); Tommy adds and removes them himself. A `- name` line counts the TODO
+tags that are that name or start with it as one line under that name
+(`Libellus` takes `Libellus / retursystem` and `Libellus/Zendesk`); the longest
+name wins, and case and spaces around `/` do not matter. Tags no project claims
+are not shown. `- 🔥 name` marks a priority project, shown first in its group as
+`🔥2 Merx`. Without the file the list is flat, one line per tag. Set
+`"categories"` in the
 plugin's `settings.json` to read another file.
 
 The files are checked every 30 seconds and reread only when one has changed. Set
