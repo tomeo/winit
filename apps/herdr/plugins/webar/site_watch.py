@@ -66,12 +66,16 @@ def select_problems(targets, now=None):
             continue
         outcome = target.get("lastOutcome")
         active_incident = target.get("incidentStatus") in ("open", "acknowledged")
+        if outcome == "ok":
+            # The latest check passed: an incident Arena has not closed yet is
+            # not a current problem.
+            continue
         if outcome in OUTCOMES:
             rank, label = OUTCOMES[outcome]
         elif active_incident:
             severity = target.get("incidentSeverity")
             rank, label = (0, "× ACUTE") if severity == "acute" else (1, "! WATCH")
-        elif outcome in ("ok", "blocked", None):
+        elif outcome in ("blocked", None):
             # Blocked checks (bot protection, 429) are not counted as down in
             # Arena and raise no alarm, so they are not a problem here either.
             continue

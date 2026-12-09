@@ -78,8 +78,10 @@ its output can contain private meeting titles and must not be committed.
 
 ## Site Watch
 
-The second pane lists public target URLs with a current problem outcome or an
-open/acknowledged incident. It reads `/api/site-watch/status` through the existing
+The second pane lists public target URLs whose latest check shows a problem, or
+that have an open/acknowledged incident and no passing latest check. A target
+whose latest check passed is hidden even if Arena has not closed its incident
+yet. It reads `/api/site-watch/status` through the existing
 `wsg arena` session every 120 seconds, matching the status bar's polling interval.
 It performs no probes or mutations and disables interactive Arena re-login.
 

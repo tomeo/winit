@@ -33,7 +33,8 @@ class SiteWatchTests(unittest.TestCase):
             with self.subTest(outcome=outcome):
                 self.assertEqual(len(watch.select_problems([target(lastOutcome=outcome)])), 1)
         for status in ("open", "acknowledged"):
-            self.assertEqual(len(watch.select_problems([target(incidentStatus=status, incidentSeverity="watch")])), 1)
+            self.assertEqual(len(watch.select_problems([target(lastOutcome=None, incidentStatus=status, incidentSeverity="watch")])), 1)
+        self.assertEqual(watch.select_problems([target(incidentStatus="open", incidentSeverity="watch")]), [])
         self.assertEqual(watch.select_problems([target(incidentStatus="resolved")]), [])
 
     def test_worst_status_wins_for_duplicate_urls(self):
