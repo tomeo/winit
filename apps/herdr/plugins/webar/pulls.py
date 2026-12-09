@@ -1,9 +1,10 @@
 """Compact, read-only list of open pull requests.
 
 Covers the Vartex-AB and Wesports-Scandinavia-AB GitHub organizations through
-the existing gh sign-in and GitHub's search API. Each PR shows its repository
-and author, with the title wrapped beneath. Nothing is written to disk and gh
-is never allowed to prompt.
+the existing gh sign-in and GitHub's search API. Each PR takes one line:
+repository (without the wesports- prefix), the first five characters of the
+author and as much of the title as fits. Nothing is written to disk and gh is
+never allowed to prompt.
 """
 
 import argparse
@@ -20,6 +21,8 @@ from panel import ColoredLine, clean, draw
 
 ORGS = ("Vartex-AB", "Wesports-Scandinavia-AB")
 REFRESH_SECONDS = 300
+REPO_PREFIXES = ("wesports-",)
+AUTHOR_CHARS = 5
 FIELDS = ('.items[] | {repo: (.repository_url | split("/") | last), author: .user.login,'
           ' title, draft, number, created: .created_at}')
 
@@ -52,7 +55,19 @@ def fetch_pulls():
 
 
 def author(login):
-    return clean(str(login or "?")).removesuffix("[bot]")
+    return clean(str(login or "?")).removesuffix("[bot]")[:AUTHOR_CHARS]
+
+
+def repo(name):
+    name = clean(str(name or "?"))
+    for prefix in REPO_PREFIXES:
+        if name.lower().startswith(prefix) and len(name) > len(prefix):
+            return name[len(prefix):]
+    return name
+
+
+def fitted(text, width):
+    return text if len(text) <= width else text[:max(0, width - 1)].rstrip() + "…"
 
 
 def lines_for(pulls, error, width, titles_only=False):
@@ -66,14 +81,11 @@ def lines_for(pulls, error, width, titles_only=False):
         return lines
     if not pulls:
         lines.append("✓ No open PRs")
-    for index, pull in enumerate(pulls):
-        if index and not titles_only:
-            lines.append("")
-        head = f"{clean(pull.get('repo') or '?')} · {author(pull.get('author'))}"
-        lines.append(ColoredLine(head, "2" if pull.get("draft") else "36"))
-        if not titles_only:
-            title = clean(pull.get("title") or "(no title)")
-            lines += ["  " + part for part in textwrap.wrap(title, max(1, width - 2))]
+    for pull in pulls:
+        head = f"{repo(pull.get('repo'))} {author(pull.get('author'))}"
+        # Only repository and author decide the column width; the title fills the rest.
+        text = head if titles_only else fitted(f"{head} {clean(pull.get('title') or '(no title)')}", width)
+        lines.append(ColoredLine(text, "2" if pull.get("draft") else "36"))
     return lines
 
 
@@ -102,7 +114,6 @@ def main():
                 return 1 if error else 0
             draw(lines)
             if pulls is not None:
-                # Titles wrap; only repository and author decide the column width.
                 fitter.update(lines_for(pulls, error, fit.UNWRAPPED, titles_only=True))
             time.sleep(1)
     except KeyboardInterrupt:

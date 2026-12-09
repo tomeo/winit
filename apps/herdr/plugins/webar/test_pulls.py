@@ -20,19 +20,20 @@ def pr(repo, author, title, created, draft=False):
 class PullsTests(unittest.TestCase):
     def test_each_pr_shows_repo_author_and_title(self):
         out = "\n".join([pr("libellus", "dependabot[bot]", "Bump x", "2026-12-02"),
-                         pr("arena", "tomeo", "Guard retirement of archived copies", "2026-12-05"),
+                         pr("wesports-arena", "tomeo", "Guard retirement of archived copies", "2026-12-05"),
                          pr("arena", "anna", "Fix", "2026-12-01", draft=True)])
         with patch.object(pulls.subprocess, "run", return_value=gh(out + "\n")) as run:
             found = pulls.fetch_pulls()
         self.assertIn("q=is:pr is:open org:Vartex-AB org:Wesports-Scandinavia-AB", run.call_args.args[0])
         lines = pulls.lines_for(found, None, 30)
-        self.assertEqual(lines, ["arena · anna", "  Fix", "",
-                                 "arena · tomeo", "  Guard retirement of", "  archived copies", "",
-                                 "libellus · dependabot", "  Bump x"])
+        self.assertEqual(lines, ["arena anna Fix",
+                                 "arena tomeo Guard retiremen…",
+                                 "libellus depen Bump x"])
         self.assertEqual(lines[0].color, "2")
-        self.assertEqual(lines[3].color, "36")
+        self.assertEqual(lines[1].color, "36")
+        self.assertTrue(all(len(line) <= 28 for line in lines))
         self.assertEqual(pulls.lines_for(found, None, pulls.fit.UNWRAPPED, titles_only=True),
-                         ["arena · anna", "arena · tomeo", "libellus · dependabot"])
+                         ["arena anna", "arena tomeo", "libellus depen"])
 
     def test_no_open_prs(self):
         with patch.object(pulls.subprocess, "run", return_value=gh("")):
@@ -48,7 +49,7 @@ class PullsTests(unittest.TestCase):
         found = [json.loads(pr("arena", "tomeo", "T", "2026-12-01"))]
         lines = pulls.lines_for(found, "GitHub unavailable", 40)
         self.assertEqual(lines[0], "! GitHub unavailable · stale")
-        self.assertEqual(lines[2], "arena · tomeo")
+        self.assertEqual(lines[2], "arena tomeo T")
         self.assertEqual(pulls.lines_for(None, None, 40), ["… Loading"])
 
     def test_external_text_is_sanitized(self):

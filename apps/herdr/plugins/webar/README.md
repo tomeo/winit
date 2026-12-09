@@ -143,9 +143,11 @@ Panes from earlier versions labelled `Pulse` are adopted and renamed to
 
 The fourth pane, titled PRs and below Vartex Pulse, lists every open pull
 request (drafts included, dimmed) in the `Vartex-AB` and
-`Wesports-Scandinavia-AB` GitHub organizations: `wesports-arena · tomeo`, with
-the title wrapped beneath. PRs are grouped by repository, oldest first. With
-none open it shows `✓ No open PRs`.
+`Wesports-Scandinavia-AB` GitHub organizations, one line each with no gaps:
+the repository without its `wesports-` prefix, the first five characters of
+the author and as much of the title as fits, such as `arena tomeo Guard retir…`.
+PRs are grouped by repository, oldest first. With none open it shows
+`✓ No open PRs`.
 
 It asks GitHub's search API for the open PRs of both organizations through the existing
 `gh` sign-in every 300 seconds, with prompts disabled. Nothing is stored. A failed fetch shows a warning and marks the last
