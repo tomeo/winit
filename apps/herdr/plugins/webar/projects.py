@@ -2,7 +2,8 @@
 
 The list is ~/.codex/PROJECTS.md (or `categories` in the plugin's settings.json):
 the `- name` lines under its `## Category` headings, which Tommy maintains
-himself. `- 🔥 name` marks a priority project, shown first with the flame.
+himself. `- 🔥 name` marks a priority project, shown first with the flame;
+the others follow by name behind a folder.
 
 Without that file the panel falls back to the bracketed tags of the open items
 (`- [ ] ID - [Project] title`) under `## Today` and `## Pågår` in
@@ -27,6 +28,8 @@ from panel import ColoredLine, clean, draw
 DEFAULT_TODO = Path.home() / ".codex" / "TODO.md"
 DEFAULT_CATEGORIES = Path.home() / ".codex" / "PROJECTS.md"
 PRIORITY = "🔥"
+# Same width as the flame, so the names line up.
+REGULAR = "📁"
 SECTIONS = {"Today", "Pågår"}
 CHECK_SECONDS = 30
 ITEM = re.compile(r"^- \[ \] TODO-\S+\s+\S*\s*\[([^\]]+)\]")
@@ -130,7 +133,7 @@ def lines_for(projects, error, width, categories=()):
             if priority:
                 lines.append(ColoredLine(PRIORITY + clean(name), "1;33"))
             else:
-                lines.append(ColoredLine(clean(name), "36"))
+                lines.append(ColoredLine(REGULAR + clean(name), "36"))
     return lines
 
 
