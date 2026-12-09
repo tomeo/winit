@@ -1,12 +1,13 @@
-"""Compact, read-only list of repositories with open pull requests.
+"""Compact, read-only list of open pull requests.
 
 Covers the Vartex-AB and Wesports-Scandinavia-AB GitHub organizations through
-the existing gh sign-in and GitHub's search API. One line per repository with
-open PRs; nothing is written to disk and gh is never allowed to prompt.
+the existing gh sign-in and GitHub's search API. Each PR shows its repository
+and author, with the title wrapped beneath. Nothing is written to disk and gh
+is never allowed to prompt.
 """
 
 import argparse
-from collections import Counter
+import json
 import os
 import shutil
 import subprocess
@@ -15,48 +16,64 @@ import textwrap
 import time
 
 import fit
-from panel import ColoredLine, draw
+from panel import ColoredLine, clean, draw
 
 ORGS = ("Vartex-AB", "Wesports-Scandinavia-AB")
 REFRESH_SECONDS = 300
+FIELDS = ('.items[] | {repo: (.repository_url | split("/") | last), author: .user.login,'
+          ' title, draft, number, created: .created_at}')
 
 
 class FetchError(Exception):
     """Fixed, safe UI error without raw API diagnostics."""
 
 
-def fetch_counts():
-    """[(count, repo)] for every repository with open PRs, most first."""
+def fetch_pulls():
+    """Open PRs as dicts, ordered by repository and then oldest first."""
     query = "is:pr is:open " + " ".join("org:" + org for org in ORGS)
     try:
         response = subprocess.run(
             ["gh", "api", "-X", "GET", "search/issues", "--paginate", "-f", "q=" + query,
-             "-f", "per_page=100", "--jq", ".items[].repository_url"],
+             "-f", "per_page=100", "--jq", FIELDS],
             capture_output=True, text=True, encoding="utf-8", timeout=30,
             stdin=subprocess.DEVNULL, env=dict(os.environ, GH_PROMPT_DISABLED="1"))
+        if response.returncode:
+            raise FetchError("GitHub unavailable")
+        pulls = [json.loads(line) for line in response.stdout.splitlines() if line.strip()]
+        if not all(isinstance(pull, dict) for pull in pulls):
+            raise FetchError("GitHub unavailable")
     except subprocess.TimeoutExpired:
         raise FetchError("Timeout") from None
+    except FetchError:
+        raise
     except Exception:
         raise FetchError("GitHub unavailable") from None
-    if response.returncode:
-        raise FetchError("GitHub unavailable")
-    repos = Counter(url.rstrip("/").rsplit("/", 1)[-1] for url in response.stdout.split())
-    return sorted(((count, repo) for repo, count in repos.items()), key=lambda r: (-r[0], r[1].lower()))
+    return sorted(pulls, key=lambda p: (str(p.get("repo")).lower(), str(p.get("created"))))
 
 
-def lines_for(counts, error, width):
+def author(login):
+    return clean(str(login or "?")).removesuffix("[bot]")
+
+
+def lines_for(pulls, error, width, titles_only=False):
     width = max(10, width - 2)
     lines = []
     if error:
-        lines += textwrap.wrap("! " + error + (" · stale" if counts is not None else ""), width) + [""]
-    if counts is None:
+        lines += textwrap.wrap("! " + error + (" · stale" if pulls is not None else ""), width) + [""]
+    if pulls is None:
         if not error:
             lines.append("… Loading")
         return lines
-    if not counts:
+    if not pulls:
         lines.append("✓ No open PRs")
-    for count, repo in counts:
-        lines.append(ColoredLine(f"{count} {repo}", "36"))
+    for index, pull in enumerate(pulls):
+        if index and not titles_only:
+            lines.append("")
+        head = f"{clean(pull.get('repo') or '?')} · {author(pull.get('author'))}"
+        lines.append(ColoredLine(head, "2" if pull.get("draft") else "36"))
+        if not titles_only:
+            title = clean(pull.get("title") or "(no title)")
+            lines += ["  " + part for part in textwrap.wrap(title, max(1, width - 2))]
     return lines
 
 
@@ -65,7 +82,7 @@ def main():
     parser.add_argument("--once", action="store_true", help="Print a single snapshot")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    counts, error, next_refresh = None, None, 0
+    pulls, error, next_refresh = None, None, 0
     fitter = fit.Fitter("prs")
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
@@ -73,19 +90,20 @@ def main():
         while True:
             if time.monotonic() >= next_refresh:
                 if not args.once:
-                    draw(lines_for(counts, error, shutil.get_terminal_size().columns))
+                    draw(lines_for(pulls, error, shutil.get_terminal_size().columns))
                 try:
-                    counts, error = fetch_counts(), None
+                    pulls, error = fetch_pulls(), None
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
-            lines = lines_for(counts, error, shutil.get_terminal_size().columns)
+            lines = lines_for(pulls, error, shutil.get_terminal_size().columns)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
             draw(lines)
-            if counts is not None:
-                fitter.update(lines_for(counts, error, fit.UNWRAPPED))
+            if pulls is not None:
+                # Titles wrap; only repository and author decide the column width.
+                fitter.update(lines_for(pulls, error, fit.UNWRAPPED, titles_only=True))
             time.sleep(1)
     except KeyboardInterrupt:
         return 0
