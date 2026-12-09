@@ -34,7 +34,7 @@ class ProjectsTests(unittest.TestCase):
     def test_open_items_in_active_sections_grouped_by_project(self):
         found = projects.active_projects(TODO.lstrip("﻿"))
         self.assertEqual(found, [(2, "Acta"), (1, "Merx/HFN"), (1, "Trademax")])
-        self.assertEqual(projects.lines_for(found, None, 30), ["2 Acta", "1 Merx/HFN", "1 Trademax"])
+        self.assertEqual(projects.lines_for(found, None, 30), ["Acta", "Merx/HFN", "Trademax"])
 
     def test_reads_file_with_bom_and_reports_missing_file(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -72,19 +72,15 @@ Text.
 - Empty
 """)
         self.assertEqual(categories[1], ("VTX", [("Vartex", False), ("Outlook / Vartex", True), ("Empty", False)]))
-        found = [(2, "Acta"), (1, "Outlook/Microsoft"), (2, "Merx/HFN"), (1, "Outlook/Vartex"), (1, "Vartex Service"),
-                 (1, "Vartex/Azure"), (1, "Vartexen"), (1, "wesports-data")]
-        lines = projects.lines_for(found, None, 40, categories)
-        self.assertEqual(lines, ["WSG", "🔥2 Merx", "1 wesports-data", "",
-                                 "VTX", "🔥1 Outlook / Vartex", "2 Vartex", "Empty"])
-        self.assertEqual(lines[-1].color, "2")
-        self.assertEqual(projects.lines_for([], None, 40, categories)[1], "🔥Merx")
+        lines = projects.lines_for([(2, "Acta")], None, 40, categories)
+        self.assertEqual(lines, ["WSG", "🔥Merx", "wesports-data", "",
+                                 "VTX", "🔥Outlook / Vartex", "Empty", "Vartex"])
         self.assertEqual(lines[1].color, "1;33")
         self.assertEqual(lines[0].color, "1")
 
     def test_missing_categories_file_keeps_the_flat_list(self):
         self.assertEqual(projects.read_categories(Path(tempfile.gettempdir()) / "no-such-projects.md"), [])
-        self.assertEqual(projects.lines_for([(1, "Acta")], None, 30, []), ["1 Acta"])
+        self.assertEqual(projects.lines_for([(1, "Acta")], None, 30, []), ["Acta"])
 
     def test_names_are_sanitized(self):
         found = projects.active_projects("## Pågår\n- [ ] TODO-1 - [A\x1b[2Jb] x\n")

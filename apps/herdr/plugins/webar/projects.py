@@ -1,15 +1,13 @@
-"""Compact, read-only list of active projects from the global work TODO.
+"""Compact, read-only list of Tommy's projects.
 
-Reads the open items (`- [ ] ID - [Project] title`) under `## Today` and
-`## Pågår` in ~/.codex/TODO.md, or the file named by `todo` in the plugin's
-settings.json. Shows one line per project with the number of open items, most
-first. The private TODO is never read, and nothing is written to disk.
+The list is ~/.codex/PROJECTS.md (or `categories` in the plugin's settings.json):
+the `- name` lines under its `## Category` headings, which Tommy maintains
+himself. `- 🔥 name` marks a priority project, shown first with the flame.
 
-When ~/.codex/PROJECTS.md (or `categories` in settings.json) exists, it is the
-list of projects: only the `- name` lines under its `## Category` headings are
-shown, also those without open items. Each counts the TODO tags that are that
-name or start with it, the longest name winning. `- 🔥 name` marks a priority
-project, shown first with the flame. Tags no project claims are not shown.
+Without that file the panel falls back to the bracketed tags of the open items
+(`- [ ] ID - [Project] title`) under `## Today` and `## Pågår` in
+~/.codex/TODO.md, or `todo` in settings.json. The private TODO is never read,
+and nothing is written to disk.
 """
 
 import argparse
@@ -58,11 +56,6 @@ def categories_path():
     return setting_path("categories", DEFAULT_CATEGORIES)
 
 
-def key(name):
-    """Compare tags loosely: case, spacing and spaces around slashes do not matter."""
-    return re.sub(r"\s*/\s*", "/", " ".join(name.split())).lower()
-
-
 def parse_categories(text):
     """[(category, [(name, priority)])] in file order."""
     categories = []
@@ -86,28 +79,10 @@ def read_categories(path):
         return []
 
 
-def grouped(projects, categories):
-    """[(category, [(count, name, priority)])] for every listed project.
-
-    Claimed tags are counted under the claiming name, so `Libellus / retursystem`
-    and `Libellus/Zendesk` both count as Libellus. Unclaimed tags are dropped.
-    Priority projects come first, then the most open items.
-    """
-    claims, groups = [], {}
-    for category, names in categories:
-        rows = groups.setdefault(category, {})
-        for name, priority in names:
-            rows.setdefault(name, [0, priority])
-            claims.append((key(name), category, name))
-    claims.sort(key=lambda c: -len(c[0]))
-    for count, tag_name in projects:
-        tag = key(tag_name)
-        claim = next((c for c in claims if tag == c[0] or tag.startswith((c[0] + "/", c[0] + " "))), None)
-        if claim:
-            groups[claim[1]][claim[2]][0] += count
-    return [(category, sorted(((n, name, p) for name, (n, p) in rows.items()),
-                              key=lambda r: (not r[2], -r[0], r[1].lower())))
-            for category, rows in groups.items() if rows]
+def grouped(categories):
+    """[(category, [(name, priority)])]: priority projects first, then by name."""
+    return [(category, sorted(names, key=lambda n: (not n[1], n[0].lower())))
+            for category, names in categories if names]
 
 
 def active_projects(text):
@@ -144,20 +119,18 @@ def lines_for(projects, error, width, categories=()):
     if not categories:
         if not projects:
             lines.append("No active projects")
-        for count, name in projects:
-            lines.append(ColoredLine(f"{count} {clean(name)}", "36"))
+        for _, name in projects:
+            lines.append(ColoredLine(clean(name), "36"))
         return lines
-    for category, rows in grouped(projects, categories):
+    for category, rows in grouped(categories):
         if lines:
             lines.append("")
         lines.append(ColoredLine(clean(category), "1"))
-        for count, name, priority in rows:
-            # A project without open items shows its name only, dimmed.
-            text = f"{count} {clean(name)}" if count else clean(name)
+        for name, priority in rows:
             if priority:
-                lines.append(ColoredLine(PRIORITY + text, "1;33"))
+                lines.append(ColoredLine(PRIORITY + clean(name), "1;33"))
             else:
-                lines.append(ColoredLine(text, "36" if count else "2"))
+                lines.append(ColoredLine(clean(name), "36"))
     return lines
 
 
