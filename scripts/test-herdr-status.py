@@ -55,23 +55,12 @@ class StatusTests(unittest.TestCase):
         self.assertFalse(marker.exists(), "Timed-out provider left a running child")
 
     def test_provider_failures_exit_nonzero(self):
-        for name in ("agenterna", "trycket", "aktiva-larm", "inkorgen", "nasta-mote"):
+        for name in ("agenterna", "trycket", "inkorgen"):
             with self.subTest(name=name):
                 with patch("subprocess.run", side_effect=RuntimeError("simulated failure")), patch("ctypes.windll.kernel32.GlobalMemoryStatusEx", side_effect=OSError("simulated failure")), patch.object(sys, "argv", [name]):
                     with self.assertRaises(SystemExit) as failure:
                         runpy.run_path(str(BIN / name), run_name="__main__")
                     self.assertNotEqual(failure.exception.code, 0)
-
-    def test_site_watch_partial_data(self):
-        main = load("aktiva-larm")["main"]
-        main.__globals__["incidents"] = lambda: []
-        def fail():
-            raise RuntimeError("private detail")
-        main.__globals__["blocked"] = fail
-        with patch.object(sys, "argv", ["aktiva-larm"]), contextlib.redirect_stdout(io.StringIO()) as output:
-            main()
-        self.assertIn("⚠ Site Watch: delvis data", output.getvalue())
-        self.assertNotIn("private detail", output.getvalue())
 
 
 if __name__ == "__main__":

@@ -12,9 +12,7 @@ Det är ryggsäcken, inte dagens arbete, och den rör sig långsamt. De tre andr
     📍  något som händer idag
     🏁  avslutat idag
 
-Ikonerna är valda så att ingen krockar med de andra posterna på raden:
-aktiva-larm äger ❌⚠️ℹ️✅ och nasta-mote äger 📅⏰. Två ✅ bredvid varandra med
-olika betydelse vore sämre än ett målsnöre.
+Ikonerna är valda så att ingen krockar med de andra posterna på raden.
 
 Körs av `ui.tab_bar_right` i ~/AppData/Roaming/herdr/config.toml med ett
 intervall, så den är tyst när något går fel: en traceback i statusraden hjälper

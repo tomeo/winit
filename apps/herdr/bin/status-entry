@@ -13,9 +13,7 @@ import sys
 LABELS = {
     "agenterna": "Agenter",
     "trycket": "Dator",
-    "aktiva-larm": "Site Watch",
     "inkorgen": "Inkorg",
-    "nasta-mote": "Kalender",
 }
 TIMEOUT_SECONDS = 12
 

@@ -12,13 +12,13 @@ credentials stay in memory; no calendar snapshots are saved or committed.
 
 The account must match the `account` value in the plugin's user-owned
 `settings.json`. That file is outside this repository. Authentication reuses `wsg
-token` with the same scope as the existing next-meeting status provider; this
+token` with the same scope as the previous next-meeting status provider; this
 plugin performs only Graph GET requests. It does not send responses, change
 events, or initiate a sign-in flow. The Windows timezone must be Stockholm
 (`W. Europe Standard Time`).
 
 Completed, cancelled, declined, all-day and free events are hidden, along with
-recurring `🔒 Upptagen` and `🚗 Restid` blocks, matching the status bar's filters.
+recurring `🔒 Upptagen` and `🚗 Restid` blocks.
 Single-instance blocks remain visible. Pagination is followed for the day with a
 bounded request count and timeout. Graph timestamps are requested in UTC and
 displayed in Windows local time, including daylight-saving transitions.
@@ -85,7 +85,7 @@ The second pane lists public target URLs whose latest check shows a problem, or
 that have an open/acknowledged incident and no passing latest check. A target
 whose latest check passed is hidden even if Arena has not closed its incident
 yet. It reads `/api/site-watch/status` through the existing
-`wsg arena` session every 120 seconds, matching the status bar's polling interval.
+`wsg arena` session every 120 seconds.
 It performs no probes or mutations and disables interactive Arena re-login.
 
 Each site uses one line, such as `520 example.com 2h`, with no scheme, heading or

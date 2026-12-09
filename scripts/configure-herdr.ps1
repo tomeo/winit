@@ -2,7 +2,7 @@
 # backing up what they replace.
 #
 # The status row runs a command per entry on the Herdr server and shows what it
-# prints: Site Watch alarms, the inbox, the next meeting. The commands are in
+# prints: active agents, machine pressure, the inbox. The commands are in
 # apps/herdr/bin and go to ~/bin, which is why they travel with the config —
 # a config pointing at scripts that are not there shows nothing and says
 # nothing about why. They call wsg (scoop, see install-apps-scoop.ps1) and sign

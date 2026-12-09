@@ -30,8 +30,8 @@ den är klar — den hör till siffran. Samma regel gör att ett nytt läge i en
 senare Herdr-version hamnar rätt utan att scriptet rörs.
 
 Ikonen är vald så att den inte krockar med de andra posterna på raden:
-trycket äger 🧠⚡💿 och ansiktena, gritten 📋🔥📍🏁, aktiva-larm ❌⚠️ℹ️✅🚫,
-inkorgen 📬📪📭 och nasta-mote 📅⏰.
+trycket äger 🧠⚡💿 och ansiktena, gritten 📋🔥📍🏁
+och inkorgen 📬📪📭.
 
 Posten står först i `ui.tab_bar_right`, alltså längst till vänster. Raden är
 högerställd, så en post som byter bredd knuffar bara det som står till vänster

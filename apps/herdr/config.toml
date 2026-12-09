@@ -11,8 +11,8 @@ delivery = "herdr"
 status_indicators = "symbols"
 agent_panel_sort = "priority"
 
-# Top-right status row: active agents, machine pressure, Site Watch alerts,
-# the inbox and the next meeting. Commands run on the Herdr server, so the
+# Top-right status row: active agents, machine pressure and the inbox. Site
+# Watch and meetings are shown in the webar panels instead. Commands run on the Herdr server, so the
 # row is shared across workspaces and tabs. Scripts live in apps/herdr/bin.
 # %USERPROFILE% is expanded by cmd.exe. Only icons can carry color here.
 #
@@ -26,9 +26,7 @@ tab_bar_right_separator = "  ·  "
 tab_bar_right = [
   { type = "command", command = 'python %USERPROFILE%\bin\status-entry agenterna', interval_seconds = 30, timeout_seconds = 20 },
   { type = "command", command = 'python %USERPROFILE%\bin\status-entry trycket', interval_seconds = 30, timeout_seconds = 20 },
-  { type = "command", command = 'python %USERPROFILE%\bin\status-entry aktiva-larm', interval_seconds = 120, timeout_seconds = 20 },
   { type = "command", command = 'python %USERPROFILE%\bin\status-entry inkorgen', interval_seconds = 60, timeout_seconds = 20 },
-  { type = "command", command = 'python %USERPROFILE%\bin\status-entry nasta-mote', interval_seconds = 60, timeout_seconds = 20 },
 ]
 
 [ui.sidebar.agents]
