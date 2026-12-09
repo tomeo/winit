@@ -12,7 +12,7 @@ def panel(title, state, summary="", advisory=False):
 class PulseTests(unittest.TestCase):
     def test_all_ok_is_one_green_line(self):
         data = {"panels": [panel("Sites", "ok"), panel("Garp", "ok")], "exceptions": []}
-        self.assertEqual(pulse.lines_for(data, None, 40), ["✓ Pulse OK"])
+        self.assertEqual(pulse.lines_for(data, None, 40), ["✓ Order flow OK"])
 
     def test_problems_are_listed_worst_first(self):
         data = {"panels": [panel("Third parties", "issue", "Klarna (degraded)", True),
@@ -28,13 +28,13 @@ class PulseTests(unittest.TestCase):
 
     def test_single_order_exceptions_are_not_shown(self):
         data = {"panels": [panel("Sites", "ok")], "exceptions": [panel("Rull order matching", "issue", "late")]}
-        self.assertEqual(pulse.lines_for(data, None, 40), ["✓ Pulse OK"])
+        self.assertEqual(pulse.lines_for(data, None, 40), ["✓ Order flow OK"])
 
     def test_error_keeps_last_result_marked_stale(self):
         data = {"panels": [panel("Sites", "ok")]}
         lines = pulse.lines_for(data, "Pulse unavailable", 40)
         self.assertEqual(lines[0], "! Pulse unavailable · stale")
-        self.assertEqual(lines[-1], "✓ Pulse OK")
+        self.assertEqual(lines[-1], "✓ Order flow OK")
         self.assertEqual(pulse.lines_for(None, None, 40), ["… Loading"])
 
     def test_external_text_is_sanitized(self):

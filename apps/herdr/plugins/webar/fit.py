@@ -1,7 +1,7 @@
 """Keep the webar column only as wide as its content needs.
 
 Each panel records the width of its longest unwrapped line (a single integer per
-panel, no content) and resizes the shared column to the widest of the two. The
+panel, no content) and resizes the shared column to the widest of them. The
 column is capped so a long title or URL wraps instead of taking over the tab.
 """
 
@@ -21,7 +21,7 @@ DEFAULT_COLUMNS = 24
 PADDING = 2
 RECHECK_SECONDS = 30
 UNWRAPPED = 10_000
-LABELS = {"today": "Meetings", "sites": "Site Watch", "pulse": "Pulse"}
+LABELS = {"today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse", "prs": "PRs"}
 ROOT = Path(__file__).resolve().parent
 
 

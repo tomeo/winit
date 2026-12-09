@@ -95,7 +95,7 @@ def lines_for(data, error, width, titles_only=False):
         return lines
     rows = problems(data)
     if not rows:
-        lines.append("✓ Pulse OK")
+        lines.append("✓ Order flow OK")
     for mark, color, title, summary in rows:
         lines.append(ColoredLine(f"{mark} {title}", color))
         if summary and not titles_only:

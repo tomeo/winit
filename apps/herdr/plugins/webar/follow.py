@@ -17,8 +17,10 @@ import tomllib
 import fit
 
 PLUGIN_ID = "tomeo.webar"
-PANES = {"today": "Meetings", "sites": "Site Watch", "pulse": "Pulse"}
+PANES = {"today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse", "prs": "PRs"}
 ROOT = Path(__file__).resolve().parent
+# Labels used by earlier versions; such panes are adopted and given the new label.
+LEGACY = {"pulse": "Pulse"}
 
 
 class Herdr:
@@ -61,7 +63,7 @@ def locate(snapshot, state, root):
             continue
         # Adopt restored panes only from this plugin's own directory and labels.
         candidates = [p for p in snapshot["panes"]
-                      if p.get("label") == label and same_root(p.get("cwd"), root)
+                      if p.get("label") in {label, LEGACY.get(key, label)} and same_root(p.get("cwd"), root)
                       and p.get("agent_status") == "unknown"]
         if len(candidates) == 1:
             found[key] = candidates[0]
@@ -95,6 +97,9 @@ def reconcile(api, state, save=lambda: None, wanted=None):
         panes = locate(snapshot, state, api.root)
         for key, pane in panes.items():
             state[key] = pane["terminal_id"]
+            if key in LEGACY and pane.get("label") == LEGACY[key]:
+                api.call("pane", "rename", pane["pane_id"], PANES[key])
+                pane["label"] = PANES[key]
         save()
         if all(key in panes and panes[key]["tab_id"] == target for key in PANES):
             return "ready"
