@@ -33,7 +33,7 @@ the intended existing account. Do not commit this user config.
 
 ## Automatic workspace following
 
-The plugin keeps one shared Meetings/Site Watch/Vartex Pulse/PRs set and moves the live panes to
+The plugin keeps one shared Meetings/Site Watch/Vartex Pulse/PRs/Projects set and moves the live panes to
 whichever workspace/tab becomes active. Existing and newly created workspaces
 are covered on focus. This avoids starting duplicate fetchers for every tab.
 Focus hooks are short-lived and serialized with a Windows file lock. A registry
@@ -154,4 +154,21 @@ counts stale.
 ```powershell
 python apps/herdr/plugins/webar/test_pulls.py
 python apps/herdr/plugins/webar/pulls.py --once
+```
+
+## Active projects
+
+The fifth pane, titled Projects and below PRs, lists the projects with open
+items (`- [ ] TODO-… - [Project] title`) under `## Today` and `## Pågår` in the
+global work TODO, `~/.codex/TODO.md`: one line per project with the number of
+open items, most first, such as `2 Acta`. The project is the bracketed tag as
+written, so `Outlook` and `Outlook / Vartex` are separate lines.
+
+The file is checked every 30 seconds and reread only when it has changed. Set
+`"todo"` in the plugin's `settings.json` to read another file. The private TODO
+is never read; nothing is written or stored.
+
+```powershell
+python apps/herdr/plugins/webar/test_projects.py
+python apps/herdr/plugins/webar/projects.py --once
 ```

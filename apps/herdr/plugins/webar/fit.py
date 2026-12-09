@@ -21,7 +21,7 @@ DEFAULT_COLUMNS = 24
 PADDING = 2
 RECHECK_SECONDS = 30
 UNWRAPPED = 10_000
-LABELS = {"today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse", "prs": "PRs"}
+LABELS = {"today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse", "prs": "PRs", "projects": "Projects"}
 ROOT = Path(__file__).resolve().parent
 
 

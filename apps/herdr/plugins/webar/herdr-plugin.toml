@@ -1,8 +1,8 @@
 id = "tomeo.webar"
 name = "webar"
-version = "0.5.0"
+version = "0.6.0"
 min_herdr_version = "0.7.0"
-description = "Compact Outlook meetings, Site Watch URL, Vartex Pulse and open PR panels"
+description = "Compact Outlook meetings, Site Watch URL, Vartex Pulse, open PR and active project panels"
 platforms = ["windows"]
 
 [[panes]]
@@ -28,6 +28,12 @@ id = "prs"
 title = "PRs"
 placement = "split"
 command = ["python", "pulls.py"]
+
+[[panes]]
+id = "projects"
+title = "Projects"
+placement = "split"
+command = ["python", "projects.py"]
 
 [[startup]]
 command = ["python", "follow.py"]
