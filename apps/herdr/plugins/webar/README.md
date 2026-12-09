@@ -190,7 +190,8 @@ and counts them as one line under that name (`Libellus` takes `Libellus /
 retursystem` and `Libellus/Zendesk`); the longest name wins, and case and spaces
 around `/` do not matter. `- 🔥 name` marks a priority project, shown first in
 its group as `🔥2 Merx`. Projects no line takes are listed
-under Other. Without the file the list stays flat. Set `"categories"` in the
+under Other. Tags listed under `## Inte projekt` are todos rather than projects
+and are left out. Without the file the list stays flat. Set `"categories"` in the
 plugin's `settings.json` to read another file.
 
 The files are checked every 30 seconds and reread only when one has changed. Set

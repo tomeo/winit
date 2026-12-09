@@ -10,6 +10,8 @@ Projects are grouped under the `## Category` headings of ~/.codex/PROJECTS.md
 whose tag is that name or starts with it, the longest name winning, and shows
 them as one line under that name. A name written `- 🔥 name` marks a priority
 project, shown first with the flame. Unclaimed projects go under Other as tagged.
+Tags claimed under `## Inte projekt` are todos rather than projects and are not
+shown at all.
 """
 
 import argparse
@@ -30,6 +32,7 @@ DEFAULT_TODO = Path.home() / ".codex" / "TODO.md"
 DEFAULT_CATEGORIES = Path.home() / ".codex" / "PROJECTS.md"
 PRIORITY = "🔥"
 OTHER = "Other"
+HIDDEN = "inte projekt"
 SECTIONS = {"Today", "Pågår"}
 CHECK_SECONDS = 30
 ITEM = re.compile(r"^- \[ \] TODO-\S+\s+\S*\s*\[([^\]]+)\]")
@@ -107,7 +110,7 @@ def grouped(projects, categories):
         groups[category][shown] = (total + count, priority)
     return [(category, sorted(((n, name, p) for name, (n, p) in rows.items()),
                               key=lambda r: (not r[2], -r[0], r[1].lower())))
-            for category, rows in groups.items() if rows]
+            for category, rows in groups.items() if rows and category.lower() != HIDDEN]
 
 
 def active_projects(text):
