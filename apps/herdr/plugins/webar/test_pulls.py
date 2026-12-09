@@ -12,28 +12,33 @@ def gh(stdout, code=0):
     return subprocess.CompletedProcess([], code, stdout=stdout, stderr="")
 
 
-def pr(repo, author, title, created, draft=False):
+def pr(repo, author, title, created, draft=False, number=1):
     return json.dumps({"repo": repo, "author": author, "title": title,
-                       "created": created, "draft": draft, "number": 1})
+                       "created": created, "draft": draft, "number": number})
 
 
 class PullsTests(unittest.TestCase):
     def test_each_pr_shows_repo_author_and_title(self):
-        out = "\n".join([pr("libellus", "dependabot[bot]", "Bump x", "2026-12-02"),
-                         pr("wesports-arena", "tomeo", "Guard retirement of archived copies", "2026-12-05"),
-                         pr("arena", "anna", "Fix", "2026-12-01", draft=True)])
+        out = "\n".join([pr("libellus", "dependabot[bot]", "Bump x", "2026-12-02", number=7),
+                         pr("wesports-arena", "tomeo", "Guard retirement of archived copies", "2026-12-05", number=568),
+                         pr("wesports-arena", "erikb", "Fix", "2026-12-01", draft=True, number=145)])
         with patch.object(pulls.subprocess, "run", return_value=gh(out + "\n")) as run:
             found = pulls.fetch_pulls()
         self.assertIn("q=is:pr is:open org:Vartex-AB org:Wesports-Scandinavia-AB", run.call_args.args[0])
         lines = pulls.lines_for(found, None, 30)
-        self.assertEqual(lines, ["arena anna Fix",
-                                 "arena tomeo Guard retiremen…",
-                                 "libellus depen Bump x"])
+        self.assertEqual(lines, ["ar#145 eb Fix",
+                                 "ar#568 ti Guard retirement…",
+                                 "libellus#7 depen Bump x"])
         self.assertEqual(lines[0].color, "2")
         self.assertEqual(lines[1].color, "36")
         self.assertTrue(all(len(line) <= 28 for line in lines))
         self.assertEqual(pulls.lines_for(found, None, pulls.fit.UNWRAPPED, titles_only=True),
-                         ["arena anna", "arena tomeo", "libellus depen"])
+                         ["ar#145 eb", "ar#568 ti", "libellus#7 depen"])
+
+    def test_short_names(self):
+        self.assertEqual([pulls.repo(n) for n in ("wesports-arena", "wesports-data", "robo-mike", "wesports-merx", "VartexAPI")],
+                         ["ar", "dt", "rm", "merx", "VartexAPI"])
+        self.assertEqual([pulls.author(n) for n in ("tomeo", "ErikB", "someone")], ["ti", "eb", "someo"])
 
     def test_no_open_prs(self):
         with patch.object(pulls.subprocess, "run", return_value=gh("")):
@@ -46,10 +51,10 @@ class PullsTests(unittest.TestCase):
                     pulls.fetch_pulls()
 
     def test_error_keeps_last_list_marked_stale(self):
-        found = [json.loads(pr("arena", "tomeo", "T", "2026-12-01"))]
+        found = [json.loads(pr("wesports-data", "tomeo", "T", "2026-12-01", number=3))]
         lines = pulls.lines_for(found, "GitHub unavailable", 40)
         self.assertEqual(lines[0], "! GitHub unavailable · stale")
-        self.assertEqual(lines[2], "arena tomeo T")
+        self.assertEqual(lines[2], "dt#3 ti T")
         self.assertEqual(pulls.lines_for(None, None, 40), ["… Loading"])
 
     def test_external_text_is_sanitized(self):

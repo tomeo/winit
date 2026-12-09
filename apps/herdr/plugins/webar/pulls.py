@@ -2,8 +2,8 @@
 
 Covers the Vartex-AB and Wesports-Scandinavia-AB GitHub organizations through
 the existing gh sign-in and GitHub's search API. Each PR takes one line:
-repository (without the wesports- prefix), the first five characters of the
-author and as much of the title as fits. Nothing is written to disk and gh is
+short repository name and PR number (ar#145), short author and as much of the
+title as fits. Nothing is written to disk and gh is
 never allowed to prompt.
 """
 
@@ -21,6 +21,10 @@ from panel import ColoredLine, clean, draw
 
 ORGS = ("Vartex-AB", "Wesports-Scandinavia-AB")
 REFRESH_SECONDS = 300
+# Short names; anything not listed falls back to the repository without its
+# wesports- prefix and to the first five characters of the author.
+REPO_SHORT = {"wesports-arena": "ar", "wesports-data": "dt", "robo-mike": "rm"}
+AUTHOR_SHORT = {"tomeo": "ti", "erikb": "eb"}
 REPO_PREFIXES = ("wesports-",)
 AUTHOR_CHARS = 5
 FIELDS = ('.items[] | {repo: (.repository_url | split("/") | last), author: .user.login,'
@@ -55,11 +59,14 @@ def fetch_pulls():
 
 
 def author(login):
-    return clean(str(login or "?")).removesuffix("[bot]")[:AUTHOR_CHARS]
+    login = clean(str(login or "?")).removesuffix("[bot]")
+    return AUTHOR_SHORT.get(login.lower(), login[:AUTHOR_CHARS])
 
 
 def repo(name):
     name = clean(str(name or "?"))
+    if name.lower() in REPO_SHORT:
+        return REPO_SHORT[name.lower()]
     for prefix in REPO_PREFIXES:
         if name.lower().startswith(prefix) and len(name) > len(prefix):
             return name[len(prefix):]
@@ -82,7 +89,9 @@ def lines_for(pulls, error, width, titles_only=False):
     if not pulls:
         lines.append("✓ No open PRs")
     for pull in pulls:
-        head = f"{repo(pull.get('repo'))} {author(pull.get('author'))}"
+        number = pull.get("number")
+        tag = repo(pull.get("repo")) + (f"#{number}" if isinstance(number, int) else "")
+        head = f"{tag} {author(pull.get('author'))}"
         # Only repository and author decide the column width; the title fills the rest.
         text = head if titles_only else fitted(f"{head} {clean(pull.get('title') or '(no title)')}", width)
         lines.append(ColoredLine(text, "2" if pull.get("draft") else "36"))
