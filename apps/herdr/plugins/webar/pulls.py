@@ -51,7 +51,7 @@ def fetch_pulls():
         raise
     except Exception:
         raise FetchError("GitHub unavailable") from None
-    return sorted(pulls, key=lambda p: (str(p.get("repo")).lower(), str(p.get("created"))))
+    return sorted(pulls, key=lambda p: (repo(p.get("repo")).lower(), str(p.get("created"))))
 
 
 def author(login):
