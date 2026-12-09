@@ -53,10 +53,15 @@ the declared provider command with plugin environment restored; shells with any
 running child process are left alone. All work terminals and their processes
 remain running, and moves never request keyboard focus.
 
-The panels stay in a right column, Meetings at the top, sharing its height evenly. The column is only as
-wide as the longest line of either panel needs (plus Herdr's pane frame), at least
+The panels stay in a right column, Meetings at the top. Each panel is only as
+tall as its lines need, and panels with more lines than fit share the rest of the
+column evenly; when everything fits, Projects at the bottom takes what is left.
+Herdr keeps a split at 10% or more, so a nearly empty panel can end up a row or two
+taller than needed. Meetings divides the column, so manual height changes are undone
+too. The column is only as
+wide as the longest line of any panel needs (plus Herdr's pane frame), at least
 16 and at most 48 columns or 40% of the tab; longer lines wrap or are cut. Each
-panel stores one width number per session in the plugin state directory and
+panel stores one width and one row count per session in the plugin state directory and
 resizes the shared column when its content or terminal size changes, so manual
 widening is undone. With existing
 complex splits it attaches to the rightmost work pane rather than rebuilding the

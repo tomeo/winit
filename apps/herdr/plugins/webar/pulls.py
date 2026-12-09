@@ -133,7 +133,7 @@ def main():
                 return 1 if error else 0
             draw(lines)
             if pulls is not None:
-                fitter.update(lines_for(pulls, error, fit.UNWRAPPED, titles_only=True))
+                fitter.update(lines_for(pulls, error, fit.UNWRAPPED, titles_only=True), lines)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

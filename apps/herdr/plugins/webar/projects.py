@@ -110,7 +110,7 @@ def main():
                 return 1 if error else 0
             draw(lines)
             if projects is not None:
-                fitter.update(lines_for(projects, error, fit.UNWRAPPED))
+                fitter.update(lines_for(projects, error, fit.UNWRAPPED), lines)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

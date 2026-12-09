@@ -1,8 +1,10 @@
-"""Keep the webar column only as wide as its content needs.
+"""Keep the webar column only as wide, and each panel only as tall, as needed.
 
-Each panel records the width of its longest unwrapped line (a single integer per
-panel, no content) and resizes the shared column to the widest of them. The
-column is capped so a long title or URL wraps instead of taking over the tab.
+Each panel records the width of its longest unwrapped line and the rows it
+draws (two integers per panel, no content). The column is resized to the widest
+of them, capped so a long title or URL wraps instead of taking over the tab.
+The top panel then divides the column's height: a panel that needs less than an
+even share gets just what it needs, and the rest is shared by the others.
 """
 
 import hashlib
@@ -20,6 +22,8 @@ MAX_SHARE = 0.4
 DEFAULT_COLUMNS = 24
 PADDING = 2
 RECHECK_SECONDS = 30
+MIN_ROWS = 3
+MIN_RATIO = 0.1
 UNWRAPPED = 10_000
 LABELS = {"today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse", "prs": "PRs", "projects": "Projects"}
 ROOT = Path(__file__).resolve().parent
@@ -68,6 +72,96 @@ def record(key, columns):
     temporary = path.with_suffix(".tmp")
     temporary.write_text(str(int(columns)), encoding="utf-8")
     temporary.replace(path)
+
+
+def rows(session=None, keys=tuple(LABELS)):
+    """Rows each panel has asked for, by key; panels that have not are left out."""
+    found = {}
+    for key in keys:
+        path = _path("rows-" + key, session)
+        if path is None:
+            return {}
+        try:
+            found[key] = int(path.read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            continue
+    return found
+
+
+def heights(total, needs):
+    """Split total rows: small panels get their need, the others share the rest.
+
+    needs holds rows per panel from top to bottom, None where unknown. When every
+    panel fits, the bottom panel takes what is left over.
+    """
+    needs = [None if n is None else max(MIN_ROWS, n) for n in needs]
+    result = [None] * len(needs)
+    remaining, open_ = total, list(range(len(needs)))
+    while open_:
+        share = remaining / len(open_)
+        small = [i for i in open_ if needs[i] is not None and needs[i] <= share]
+        if not small:
+            break
+        for i in small:
+            result[i] = needs[i]
+            remaining -= needs[i]
+            open_.remove(i)
+    if open_:
+        base, extra = divmod(remaining, len(open_))
+        for order, i in enumerate(open_):
+            result[i] = base + (1 if order < extra else 0)
+    elif result:
+        result[-1] += remaining
+    return result
+
+
+def column(layout, pane_id):
+    """Panes stacked in pane_id's column, top to bottom, and the splits between them."""
+    rect = next((p["rect"] for p in layout["panes"] if p["pane_id"] == pane_id), None)
+    if rect is None:
+        return [], []
+    same = lambda box: box["x"] == rect["x"] and box["width"] == rect["width"]
+    panes = sorted((p for p in layout["panes"] if same(p["rect"])), key=lambda p: p["rect"]["y"])
+    splits = sorted((s for s in layout.get("splits", [])
+                     if s["direction"] == "down" and same(s["rect"])), key=lambda s: s["rect"]["y"])
+    return panes, splits
+
+
+def height_steps(snapshot, pane_id, wanted_rows):
+    """(pane, direction, amount) resizes that give each panel its share of the column.
+
+    Only the top panel of the column divides it, so panels never fight. Every
+    border sits in its own split: "down" on the pane above moves it down and
+    "up" on the pane below moves it up, by a share of that split.
+    """
+    layout = next((v for v in snapshot["layouts"]
+                   if any(p["pane_id"] == pane_id for p in v["panes"])), None)
+    if not layout or layout.get("zoomed"):
+        return []
+    panes, splits = column(layout, pane_id)
+    if len(panes) < 2 or panes[0]["pane_id"] != pane_id or len(splits) != len(panes) - 1:
+        return []
+    keys = {p["pane_id"]: p.get("label") for p in snapshot["panes"]}
+    by_label = {label: key for key, label in LABELS.items()}
+    labels = [keys.get(p["pane_id"]) for p in panes]
+    if any(label not in by_label for label in labels):
+        return []
+    needs = [wanted_rows.get(by_label[label]) for label in labels]
+    plan = heights(sum(p["rect"]["height"] for p in panes), needs)
+    steps, remaining = [], sum(plan)
+    for index, split in enumerate(splits):
+        # Herdr keeps every split between 10% and 90%; a panel held taller by
+        # that limit takes its rows from the panels below it.
+        desired = max(MIN_RATIO, min(1 - MIN_RATIO, plan[index] / max(1, remaining)))
+        remaining -= round(desired * remaining)
+        delta = desired - split["ratio"]
+        if abs(delta) * split["rect"]["height"] < 0.5:
+            continue
+        if delta > 0:
+            steps.append((panes[index]["pane_id"], "down", round(delta, 6)))
+        else:
+            steps.append((panes[index + 1]["pane_id"], "up", round(-delta, 6)))
+    return steps
 
 
 def wanted(session=None, keys=tuple(LABELS)):
@@ -137,6 +231,7 @@ class Fitter:
         self.binary = os.environ.get("HERDR_BIN_PATH") or "herdr"
         self.seen = None
         self.recorded = None
+        self.recorded_rows = None
         self.next_check = 0
 
     def _herdr(self, *args):
@@ -146,13 +241,15 @@ class Fitter:
             raise RuntimeError("Herdr operation failed")
         return result.stdout
 
-    def update(self, lines):
+    def update(self, lines, shown=None):
+        """lines measure the width; shown are the lines drawn, which set the height."""
         if not self.pane_id or os.environ.get("HERDR_ENV") != "1":
             return
         try:
             own = need(lines)
-            columns = shutil.get_terminal_size().columns
-            seen = (own, columns, wanted())
+            size = shutil.get_terminal_size()
+            columns = size.columns
+            seen = (own, size, wanted(), None if shown is None else len(shown), tuple(sorted(rows().items())))
             if seen == self.seen and time.monotonic() < self.next_check:
                 return
             self.seen, self.next_check = seen, time.monotonic() + RECHECK_SECONDS
@@ -165,10 +262,20 @@ class Fitter:
             if own + frame != self.recorded:
                 record(self.key, own + frame)
                 self.recorded = own + frame
+            if shown is not None and rect:
+                # draw() keeps one row free below the last line.
+                tall = len(shown) + 1 + max(0, min(3, rect["height"] - size.lines))
+                if tall != self.recorded_rows:
+                    record("rows-" + self.key, tall)
+                    self.recorded_rows = tall
             step = resize_step(snapshot, pane_id, wanted())
             if step:
                 self._herdr("pane", "resize", "--pane", pane_id,
                             "--direction", step[0], "--amount", str(step[1]))
+                snapshot = json.loads(self._herdr("api", "snapshot"))["result"]["snapshot"]
+            for pane, direction, amount in height_steps(snapshot, pane_id, rows()):
+                self._herdr("pane", "resize", "--pane", pane,
+                            "--direction", direction, "--amount", str(amount))
         except Exception:
             # Fitting is cosmetic; a failure must never stop the panel. The
             # recheck interval still applies, so a broken Herdr is not polled.

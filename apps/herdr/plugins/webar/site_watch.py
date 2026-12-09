@@ -233,7 +233,7 @@ def main():
                 return 1 if error else 0
             draw(lines)
             if problems is not None:
-                fitter.update(lines_for(problems, error, fit.UNWRAPPED, now, seen.since))
+                fitter.update(lines_for(problems, error, fit.UNWRAPPED, now, seen.since), lines)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

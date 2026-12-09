@@ -129,7 +129,7 @@ def main():
             draw(lines)
             if data is not None:
                 # Summaries wrap; only the area titles decide the column width.
-                fitter.update(lines_for(data, error, fit.UNWRAPPED, titles_only=True))
+                fitter.update(lines_for(data, error, fit.UNWRAPPED, titles_only=True), lines)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0
