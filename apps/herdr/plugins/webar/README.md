@@ -4,6 +4,9 @@ A read-only Herdr plugin pane showing ongoing and remaining meetings today from
 the existing work Outlook connection. The UI is English; meeting titles retain their original language. It refreshes every
 minute and marks stale data explicitly when a fetch fails. Cyan highlights meeting
 times, green marks ongoing meetings and the empty state, and amber marks errors.
+At the top, a bar counts down to the next meeting that has not started:
+`18m ████░░`. It is full an hour or more ahead, empties as the meeting nears
+and turns amber in the last five minutes; it is gone when no meeting is left.
 The compact view omits internal headings, counts, update timestamps and help footers. Calendar data and
 credentials stay in memory; no calendar snapshots are saved or committed.
 
@@ -85,8 +88,10 @@ yet. It reads `/api/site-watch/status` through the existing
 `wsg arena` session every 120 seconds, matching the status bar's polling interval.
 It performs no probes or mutations and disables interactive Arena re-login.
 
-Each site uses one line, such as `429 example.com`, with no scheme, heading or
-count. Non-root paths are retained; `---` means no HTTP status was received.
+Each site uses one line, such as `520 example.com 2h`, with no scheme, heading or
+count. The last part is how long the problem has been known: from the Arena
+incident's opening when there is one, otherwise from when the panel first saw
+it (kept in memory only; `≥` when it was already there at panel start). Non-root paths are retained; `---` means no HTTP status was received.
 Unreachable/content failures are red; degraded/redirect states are amber.
 Blocked checks (bot protection or 429, typical for Shopify) are hidden like in
 Arena, where they count neither as down nor as an alarm; an open incident on

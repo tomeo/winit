@@ -8,6 +8,7 @@ Calendar data and credentials stay in memory and are never written to disk.
 import argparse
 from datetime import datetime, time as wall_time, timedelta, timezone
 import json
+import math
 import os
 from pathlib import Path
 import shutil
@@ -25,6 +26,11 @@ import fit
 GRAPH = "https://graph.microsoft.com/v1.0"
 REFRESH_SECONDS = 60
 BLOCK_TITLES = {"🔒 Upptagen", "🚗 Restid"}
+# The countdown bar is full an hour or more before the next meeting and empties
+# as it approaches; amber in the last five minutes.
+COUNTDOWN_SECONDS = 3600
+COUNTDOWN_WARN_SECONDS = 300
+FIT_BAR_CELLS = 6
 
 
 class FetchError(Exception):
@@ -146,7 +152,23 @@ def fetch_events(now):
         raise FetchError("Calendar unavailable") from None
 
 
+def countdown(meetings, now, width):
+    """A bar counting down to the next meeting that has not started yet."""
+    upcoming = [start for start, _, _ in meetings if start > now]
+    if not upcoming:
+        return []
+    seconds = (upcoming[0] - now).total_seconds()
+    minutes = math.ceil(seconds / 60)
+    label = f"{minutes // 60}h {minutes % 60}m" if minutes >= 60 else f"{minutes}m"
+    # When measuring the column width the bar must not decide it.
+    cells = FIT_BAR_CELLS if width >= fit.UNWRAPPED else max(4, width - len(label) - 1)
+    filled = round(cells * min(1.0, seconds / COUNTDOWN_SECONDS))
+    color = "1;33" if seconds <= COUNTDOWN_WARN_SECONDS else "36"
+    return [ColoredLine(f"{label} " + "█" * filled + "░" * (cells - filled), color), ""]
+
+
 def lines_for(events, now, updated, error, width, loading=False):
+    measuring = width >= fit.UNWRAPPED
     width = max(10, width - 2)
     meetings = remaining(events, now) if updated is not None else []
     lines = []
@@ -157,6 +179,7 @@ def lines_for(events, now, updated, error, width, loading=False):
         if not error:
             lines.append("… Loading")
         return lines
+    lines += countdown(meetings, now, fit.UNWRAPPED if measuring else width)
     if not meetings:
         lines.append("No saved meetings" if error else "✓ All done")
     for start, end, subject in meetings:

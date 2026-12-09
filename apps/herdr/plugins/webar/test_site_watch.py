@@ -42,6 +42,32 @@ class SiteWatchTests(unittest.TestCase):
         self.assertEqual(len(rows), 1)
         self.assertIn("UNREACHABLE", rows[0][2])
 
+    def test_incident_start_gives_the_age(self):
+        now = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+        opened = watch.opened_by_target([
+            {"targetId": "t1", "status": "open", "openedAt": "2026-12-09 09:30:00"},
+            {"targetId": "t1", "status": "resolved", "openedAt": "2026-12-01 00:00:00"},
+            {"targetId": None, "status": "open", "openedAt": "2026-12-09 11:00:00"}])
+        rows = watch.select_problems([target(targetId="t1", lastOutcome="unreachable", lastStatus=520)], now, opened)
+        self.assertEqual(watch.lines_for(rows, None, 60, now), ["520 shop.example.com 2h"])
+
+    def test_without_incident_the_panel_counts_from_first_sight(self):
+        start = datetime(2026, 12, 9, 12, 0, tzinfo=timezone.utc)
+        seen = watch.FirstSeen()
+        old = watch.select_problems([target(lastOutcome="degraded", lastStatus=503)], start)
+        seen.update(old, start)
+        later = start + timedelta(minutes=10)
+        new = watch.select_problems([target(lastOutcome="degraded", lastStatus=503),
+                                     target(domain="b.example.com", lastOutcome="unreachable", lastStatus=None)], later)
+        seen.update(new, later)
+        lines = watch.lines_for(new, None, 60, later + timedelta(minutes=5), seen.since)
+        self.assertEqual(lines, ["--- b.example.com 5m", "503 shop.example.com ≥15m"])
+        seen.update([], later)
+        self.assertEqual(seen.since, {})
+
+    def test_age_units(self):
+        self.assertEqual([watch.age(s) for s in (30, 600, 7200, 3 * 86400)], ["<1m", "10m", "2h", "3d"])
+
     def test_urls_preserve_paths_without_queries_or_fragments(self):
         url = watch.target_url(target(path="/checkout?a=secret#fragment"))
         self.assertEqual(url, "https://shop.example.com/checkout")

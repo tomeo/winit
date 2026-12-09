@@ -56,10 +56,61 @@ def target_url(target):
     return urllib.parse.urlunsplit(("https", domain, path, "", ""))
 
 
-def select_problems(targets, now=None):
+def parse_utc(value):
+    """Arena stores SQLite UTC timestamps such as 2026-10-27 21:26:08."""
+    try:
+        moment = datetime.fromisoformat(str(value).replace("Z", "+00:00"))
+    except (TypeError, ValueError):
+        return None
+    return moment.replace(tzinfo=timezone.utc) if moment.tzinfo is None else moment
+
+
+def opened_by_target(incidents):
+    """Earliest openedAt per target among unresolved incidents."""
+    opened = {}
+    for incident in incidents if isinstance(incidents, list) else []:
+        if not isinstance(incident, dict) or incident.get("status") not in ("open", "acknowledged"):
+            continue
+        moment, target = parse_utc(incident.get("openedAt")), incident.get("targetId")
+        if target and moment and (target not in opened or moment < opened[target]):
+            opened[target] = moment
+    return opened
+
+
+def age(seconds):
+    minutes = int(max(0, seconds) // 60)
+    if minutes < 1:
+        return "<1m"
+    if minutes < 60:
+        return f"{minutes}m"
+    if minutes < 48 * 60:
+        return f"{minutes // 60}h"
+    return f"{minutes // 1440}d"
+
+
+class FirstSeen:
+    """When this panel first saw each problem URL, kept in memory only.
+
+    Used for problems without an Arena incident. A problem already present on
+    the first fetch is at least that old, so it is marked as a lower bound.
+    """
+
+    def __init__(self):
+        self.since, self.started = {}, False
+
+    def update(self, problems, now):
+        current = {row[1] for row in problems}
+        self.since = {url: value for url, value in self.since.items() if url in current}
+        for url in current:
+            self.since.setdefault(url, (now, not self.started))
+        self.started = True
+
+
+def select_problems(targets, now=None, opened=None):
     if not isinstance(targets, list):
         raise ValueError("Invalid status board")
     now = now or datetime.now(timezone.utc)
+    opened = opened or {}
     by_url = {}
     for target in targets:
         if target.get("state") != "active" or target.get("inMaintenance") or is_muted(target, now):
@@ -85,24 +136,44 @@ def select_problems(targets, now=None):
         status = target.get("lastStatus")
         if isinstance(status, int):
             label += " · " + str(status)
-        row = (rank, url, label, status)
+        since = opened.get(target.get("targetId"))
+        row = (rank, url, label, status, since)
         if url not in by_url or row[0] < by_url[url][0]:
-            by_url[url] = row
-    return sorted(by_url.values())
+            known = by_url.get(url, row)[4]
+            by_url[url] = row[:4] + (min(filter(None, (since, known)), default=None),)
+        elif since and (by_url[url][4] is None or since < by_url[url][4]):
+            by_url[url] = by_url[url][:4] + (since,)
+    return sorted(by_url.values(), key=lambda row: row[:2])
+
+
+def arena_get(path):
+    return subprocess.run(
+        ["wsg", "arena", "get", path],
+        capture_output=True, text=True, encoding="utf-8", timeout=12,
+        stdin=subprocess.DEVNULL,
+        env=dict(os.environ, WSG_ARENA_NO_RELOGIN="1"),
+    )
+
+
+def incident_openings():
+    """Incident start times only add the age; a failure here hides nothing."""
+    try:
+        response = arena_get("/api/site-watch/incidents?status=active")
+        if response.returncode:
+            return {}
+        return opened_by_target(json.loads(response.stdout).get("incidents"))
+    except Exception:
+        return {}
 
 
 def fetch_problems():
     try:
-        response = subprocess.run(
-            ["wsg", "arena", "get", "/api/site-watch/status"],
-            capture_output=True, text=True, encoding="utf-8", timeout=12,
-            stdin=subprocess.DEVNULL,
-            env=dict(os.environ, WSG_ARENA_NO_RELOGIN="1"),
-        )
+        response = arena_get("/api/site-watch/status")
         if response.returncode:
             raise FetchError("Site Watch unavailable")
         data = json.loads(response.stdout)
-        return select_problems(data["targets"])
+        targets = data["targets"]
+        return select_problems(targets, opened=incident_openings())
     except subprocess.TimeoutExpired:
         raise FetchError("Timeout") from None
     except FetchError:
@@ -111,7 +182,7 @@ def fetch_problems():
         raise FetchError("Site Watch unavailable") from None
 
 
-def lines_for(problems, error, width):
+def lines_for(problems, error, width, now=None, seen=None):
     width = max(10, width - 2)
     lines = []
     if error:
@@ -122,11 +193,15 @@ def lines_for(problems, error, width):
         return lines
     if not problems:
         lines.append("No saved issues" if error else "✓ All clear")
-    for rank, url, _, status in problems:
+    now = now or datetime.now(timezone.utc)
+    seen = seen or {}
+    for rank, url, _, status, opened in problems:
         parsed = urllib.parse.urlsplit(url)
         address = parsed.netloc + (parsed.path if parsed.path != "/" else "")
         code = str(status) if isinstance(status, int) and 100 <= status <= 599 else "---"
-        lines.append(ColoredLine(f"{code} {address}", "1;31" if rank == 0 else "33"))
+        since, lower_bound = (opened, False) if opened else seen.get(url, (None, False))
+        known = (" " + ("≥" if lower_bound else "") + age((now - since).total_seconds())) if since else ""
+        lines.append(ColoredLine(f"{code} {address}{known}", "1;31" if rank == 0 else "33"))
     return lines
 
 
@@ -136,6 +211,7 @@ def main():
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
     problems, error, next_refresh = None, None, 0
+    seen = FirstSeen()
     fitter = fit.Fitter("sites")
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
@@ -146,16 +222,18 @@ def main():
                     draw(lines_for(problems, error, shutil.get_terminal_size().columns))
                 try:
                     problems, error = fetch_problems(), None
+                    seen.update(problems, datetime.now(timezone.utc))
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
-            lines = lines_for(problems, error, shutil.get_terminal_size().columns)
+            now = datetime.now(timezone.utc)
+            lines = lines_for(problems, error, shutil.get_terminal_size().columns, now, seen.since)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
             draw(lines)
             if problems is not None:
-                fitter.update(lines_for(problems, error, fit.UNWRAPPED))
+                fitter.update(lines_for(problems, error, fit.UNWRAPPED, now, seen.since))
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

@@ -87,6 +87,26 @@ class AgendaTests(unittest.TestCase):
         self.assertIn("! Fetch failed", error)
         self.assertIn("stale", stale)
 
+    def test_countdown_bar_to_next_meeting(self):
+        events = [event(self.now, -0.5, 0.5, subject="Ongoing"), event(self.now, 0.5, 1, subject="Next")]
+        lines = panel.lines_for(events, self.now, self.now, None, 22)
+        self.assertEqual(lines[0], "30m " + "█" * 8 + "░" * 8)
+        self.assertEqual(lines[0].color, "36")
+        self.assertEqual(lines[1], "")
+        soon = panel.lines_for([event(self.now, 2 / 60, 1)], self.now, self.now, None, 22)[0]
+        self.assertTrue(soon.startswith("2m █░"))
+        self.assertEqual(soon.color, "1;33")
+        far = panel.lines_for([event(self.now, 1.5, 2)], self.now, self.now, None, 22)[0]
+        self.assertEqual(far, "1h 30m " + "█" * 13)
+
+    def test_countdown_does_not_widen_the_column(self):
+        lines = panel.lines_for([event(self.now, 0.5, 1)], self.now, self.now, None, panel.fit.UNWRAPPED)
+        self.assertEqual(lines[0], "30m " + "█" * 3 + "░" * 3)
+
+    def test_no_countdown_without_upcoming_meeting(self):
+        lines = panel.lines_for([event(self.now, -0.5, 0.5)], self.now, self.now, None, 22)
+        self.assertTrue(lines[0][0].isdigit() and ":" in lines[0])
+
     def test_terminal_controls_are_removed(self):
         title = panel.clean("Meeting\x1b[2J\n\x07title")
         self.assertNotIn("\x1b", title)
