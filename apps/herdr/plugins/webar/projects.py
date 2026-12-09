@@ -131,9 +131,9 @@ def lines_for(projects, error, width, categories=()):
         lines.append(ColoredLine(clean(category), "1"))
         for name, priority in rows:
             if priority:
-                lines.append(ColoredLine(PRIORITY + clean(name), "1;33"))
+                lines.append(ColoredLine(f"{PRIORITY} {clean(name)}", "1;33"))
             else:
-                lines.append(ColoredLine(REGULAR + clean(name), "36"))
+                lines.append(ColoredLine(f"{REGULAR} {clean(name)}", "90"))
     return lines
 
 

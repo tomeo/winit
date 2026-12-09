@@ -181,8 +181,8 @@ The fifth pane, titled Projects and below PRs, lists Tommy's projects from
 ```
 
 Tommy adds and removes projects himself, or asks an agent to. `- 🔥 name` marks
-a priority project, shown first in its group as `🔥Merx`; the rest follow by
-name behind a folder, as `📁Peddle`. Set `"categories"` in the plugin's `settings.json` to read another file.
+a priority project, shown first in its group as `🔥 Merx`; the rest follow by
+name behind a folder in grey, as `📁 Peddle`. Set `"categories"` in the plugin's `settings.json` to read another file.
 
 Without that file the pane falls back to the bracketed tags of the open items
 (`- [ ] TODO-… - [Project] title`) under `## Today` and `## Pågår` in
