@@ -7,9 +7,9 @@ first. The private TODO is never read, and nothing is written to disk.
 
 Projects are grouped under the `## Category` headings of ~/.codex/PROJECTS.md
 (or `categories` in settings.json): each `- name` line there claims the projects
-whose tag is that name or starts with it, the longest name winning. A name
-written `- 🔥 name` marks a priority project, shown first with the flame.
-Unclaimed projects go under Other.
+whose tag is that name or starts with it, the longest name winning, and shows
+them as one line under that name. A name written `- 🔥 name` marks a priority
+project, shown first with the flame. Unclaimed projects go under Other as tagged.
 """
 
 import argparse
@@ -88,19 +88,25 @@ def read_categories(path):
 
 
 def grouped(projects, categories):
-    """[(category, [(count, name, priority)])]: priority first, empty groups left out."""
+    """[(category, [(count, name, priority)])]: priority first, empty groups left out.
+
+    Claimed tags are counted under the claiming name, so `Libellus / retursystem`
+    and `Libellus/Zendesk` both count as Libellus.
+    """
     claims = []
     for category, names in categories:
-        claims += [(key(name), category, priority) for name, priority in names]
+        claims += [(key(name), category, priority, name) for name, priority in names]
     claims.sort(key=lambda c: -len(c[0]))
-    groups = {category: [] for category, _ in categories}
-    groups.setdefault(OTHER, [])
+    groups = {category: {} for category, _ in categories}
+    groups.setdefault(OTHER, {})
     for count, name in projects:
         tag = key(name)
         claim = next((c for c in claims if tag == c[0] or tag.startswith((c[0] + "/", c[0] + " "))), None)
-        category, priority = (claim[1], claim[2]) if claim else (OTHER, False)
-        groups[category].append((count, name, priority))
-    return [(category, sorted(rows, key=lambda r: not r[2]))
+        category, priority, shown = (claim[1], claim[2], claim[3]) if claim else (OTHER, False, name)
+        total = groups[category].get(shown, (0, priority))[0]
+        groups[category][shown] = (total + count, priority)
+    return [(category, sorted(((n, name, p) for name, (n, p) in rows.items()),
+                              key=lambda r: (not r[2], -r[0], r[1].lower())))
             for category, rows in groups.items() if rows]
 
 

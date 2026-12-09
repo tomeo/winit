@@ -186,9 +186,10 @@ The projects are grouped under the `## Category` headings of
 ```
 
 A `- name` line takes the projects whose tag is that name or starts with it
-(`Vartex` takes `Vartex Service` and `Vartex/Azure`); the longest name wins, and
-case and spaces around `/` do not matter. `- 🔥 name` marks a priority project,
-shown first in its group as `🔥2 Merx/HFN`. Projects no line takes are listed
+and counts them as one line under that name (`Libellus` takes `Libellus /
+retursystem` and `Libellus/Zendesk`); the longest name wins, and case and spaces
+around `/` do not matter. `- 🔥 name` marks a priority project, shown first in
+its group as `🔥2 Merx`. Projects no line takes are listed
 under Other. Without the file the list stays flat. Set `"categories"` in the
 plugin's `settings.json` to read another file.
 

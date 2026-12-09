@@ -75,8 +75,8 @@ Text.
         found = [(2, "Acta"), (2, "Merx/HFN"), (1, "Outlook/Vartex"), (1, "Vartex Service"),
                  (1, "Vartex/Azure"), (1, "Vartexen"), (1, "wesports-data")]
         lines = projects.lines_for(found, None, 40, categories)
-        self.assertEqual(lines, ["WSG", "🔥2 Merx/HFN", "1 wesports-data", "",
-                                 "VTX", "🔥1 Outlook/Vartex", "1 Vartex Service", "1 Vartex/Azure", "",
+        self.assertEqual(lines, ["WSG", "🔥2 Merx", "1 wesports-data", "",
+                                 "VTX", "🔥1 Outlook / Vartex", "2 Vartex", "",
                                  "Other", "2 Acta", "1 Vartexen"])
         self.assertEqual(lines[1].color, "1;33")
         self.assertEqual(lines[0].color, "1")
