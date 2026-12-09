@@ -10,6 +10,7 @@ never allowed to prompt.
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -73,6 +74,15 @@ def repo(name):
     return name
 
 
+# Conventional commit prefixes such as "feat(sites): " or "fix!: " say little in a narrow column.
+PREFIX = re.compile(r"^[a-z]+(\([^)]*\))?!?:\s*", re.IGNORECASE)
+
+
+def title(text):
+    text = clean(str(text or ""))
+    return PREFIX.sub("", text, count=1) or text or "(no title)"
+
+
 def fitted(text, width):
     return text if len(text) <= width else text[:max(0, width - 1)].rstrip() + "…"
 
@@ -93,7 +103,7 @@ def lines_for(pulls, error, width, titles_only=False):
         tag = repo(pull.get("repo")) + (f"#{number}" if isinstance(number, int) else "")
         head = f"{tag} {author(pull.get('author'))}"
         # Only repository and author decide the column width; the title fills the rest.
-        text = head if titles_only else fitted(f"{head} {clean(pull.get('title') or '(no title)')}", width)
+        text = head if titles_only else fitted(f"{head} {title(pull.get('title'))}", width)
         lines.append(ColoredLine(text, "2" if pull.get("draft") else "36"))
     return lines
 

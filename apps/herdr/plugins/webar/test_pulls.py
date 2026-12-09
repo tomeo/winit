@@ -35,6 +35,10 @@ class PullsTests(unittest.TestCase):
         self.assertEqual(pulls.lines_for(found, None, pulls.fit.UNWRAPPED, titles_only=True),
                          ["ar#145 eb", "ar#568 ti", "lb#7 depen"])
 
+    def test_commit_prefixes_are_dropped(self):
+        self.assertEqual([pulls.title(t) for t in ("feat(spobik): Add x", "fix: y", "chore!: z", "Fix the bug", "feat:", None)],
+                         ["Add x", "y", "z", "Fix the bug", "feat:", "(no title)"])
+
     def test_short_names(self):
         self.assertEqual([pulls.repo(n) for n in ("wesports-arena", "wesports-data", "robo-mike", "wesports-merx", "VartexAPI")],
                          ["ar", "dt", "rm", "merx", "VartexAPI"])
