@@ -126,7 +126,9 @@ def reconcile(api, state, save=lambda: None, wanted=None):
             elif index == 0:
                 direction, split_ratio = "right", ratio
             else:
-                direction, split_ratio = "down", 0.5
+                # The pane above keeps an equal share of what is left, so the
+                # column ends up evenly divided instead of halving each time.
+                direction, split_ratio = "down", 1 / (len(order) - index + 1)
             if existing:
                 result = api.call("pane", "move", existing["pane_id"], "--tab", target,
                                   "--split", direction, "--target-pane", anchor_id,
@@ -140,9 +142,10 @@ def reconcile(api, state, save=lambda: None, wanted=None):
                                   "--entrypoint", key, "--placement", "split",
                                   "--target-pane", anchor_id, "--direction", direction, "--no-focus")
                 pane = result["plugin_pane"]["pane"]
-                if direction == "right" and abs(split_ratio - 0.5) > 0.001:
+                if abs(split_ratio - 0.5) > 0.001:
+                    grow, shrink = ("right", "left") if direction == "right" else ("down", "up")
                     api.call("pane", "resize", "--pane", pane["pane_id"], "--direction",
-                             "right" if split_ratio > 0.5 else "left", "--amount", str(abs(split_ratio - 0.5)))
+                             grow if split_ratio > 0.5 else shrink, "--amount", str(abs(split_ratio - 0.5)))
             state[key] = pane["terminal_id"]
             save()
             if place_above:

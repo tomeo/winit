@@ -53,7 +53,7 @@ the declared provider command with plugin environment restored; shells with any
 running child process are left alone. All work terminals and their processes
 remain running, and moves never request keyboard focus.
 
-The pair stays in a right column, Meetings above Site Watch. The column is only as
+The panels stay in a right column, Meetings at the top, sharing its height evenly. The column is only as
 wide as the longest line of either panel needs (plus Herdr's pane frame), at least
 16 and at most 48 columns or 40% of the tab; longer lines wrap or are cut. Each
 panel stores one width number per session in the plugin state directory and

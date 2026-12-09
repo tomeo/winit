@@ -71,6 +71,19 @@ class FollowTests(unittest.TestCase):
         self.assertEqual(len(api.calls),5)
         self.assertEqual(len(api.panes),8)
 
+    def test_column_is_divided_evenly(self):
+        api=FakeHerdr(); api.panes=api.panes[:3]
+        follow.reconcile(api,{})
+        resizes=[c for c in api.calls if c[:2]==("pane","resize")]
+        self.assertEqual([c[c.index("--direction")+1] for c in resizes][1:],["up","up","up"])
+        self.assertEqual([round(float(c[c.index("--amount")+1]),3) for c in resizes][1:],[0.3,0.25,0.167])
+
+    def test_moved_panels_get_even_ratios(self):
+        api,state=FakeHerdr(),{}
+        follow.reconcile(api,state)
+        ratios=[float(c[c.index("--ratio")+1]) for c in api.calls if c[:2]==("pane","move")][1:]
+        self.assertEqual([round(r,3) for r in ratios],[0.2,0.25,0.333,0.5])
+
     def test_registry_uses_stable_terminal_ids_after_rename(self):
         api=FakeHerdr(); api.panes[3]["label"]="Custom label"
         self.assertEqual(follow.reconcile(api,{"today":"calendar","sites":"sites","pulse":"pulse","prs":"prs","projects":"projects"}),"ready")
