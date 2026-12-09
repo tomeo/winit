@@ -33,7 +33,7 @@ the intended existing account. Do not commit this user config.
 
 ## Automatic workspace following
 
-The plugin keeps one shared Meetings/Site Watch/Vartex Pulse/PRs/Projects set and moves the live panes to
+The plugin keeps one shared Meetings/Site Watch/Vartex Pulse/PRs/Projects/On/Offboarding set and moves the live panes to
 whichever workspace/tab becomes active. Existing and newly created workspaces
 are covered on focus. This avoids starting duplicate fetchers for every tab.
 Focus hooks are short-lived and serialized with a Windows file lock. A registry
@@ -55,7 +55,7 @@ remain running, and moves never request keyboard focus.
 
 The panels stay in a right column, Meetings at the top. Each panel is only as
 tall as its lines need, and panels with more lines than fit share the rest of the
-column evenly; when everything fits, Projects at the bottom takes what is left.
+column evenly; when everything fits, Projects takes what is left.
 Herdr keeps a split at 10% or more, so a nearly empty panel can end up a row or two
 taller than needed. Meetings divides the column, so manual height changes are undone
 too. The column is only as
@@ -180,4 +180,30 @@ is never read; nothing is written or stored.
 ```powershell
 python apps/herdr/plugins/webar/test_projects.py
 python apps/herdr/plugins/webar/projects.py --once
+```
+
+## On/Offboarding
+
+The sixth pane, titled On/Offboarding and at the bottom, lists the people Tommy
+is onboarding or offboarding from `~/.codex/ONOFFBOARDING.md`, next to the
+global TODO. Each open item is one line in that file:
+
+```markdown
+- [ ] on 2027-02-08 Anna Exempel [Company] TODO-ID
+- [ ] off ? Bo Exempel [Company] waiting for confirmation
+```
+
+`on` is someone starting and `off` someone leaving; the date is the first or
+last day, or `?` when it is not known. The pane shows direction, date and name
+only, such as `on  27-02-08 Anna Exempel`, dated items first by date. The year
+is left out for dates in the current year. Check an item off with `[x]` when
+everything is done; status and details stay in TODO.md.
+
+The file is checked every 30 seconds and reread only when it has changed. Set
+`"boarding"` in the plugin's `settings.json` to read another file. Nothing is
+written or stored.
+
+```powershell
+python apps/herdr/plugins/webar/test_boarding.py
+python apps/herdr/plugins/webar/boarding.py --once
 ```

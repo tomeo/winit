@@ -113,6 +113,9 @@ class HeightTests(unittest.TestCase):
         needs = {"today": 4, "sites": 4, "pulse": 9, "prs": 6, "projects": 17}
         self.assertEqual(fit.height_steps(snapshot, "p0", needs), [])
 
+    def test_projects_takes_the_spare_rows_even_when_not_at_the_bottom(self):
+        self.assertEqual(fit.heights(50, [5, 6, 4, 7, 3, 4], spare=4), [5, 6, 4, 7, 24, 4])
+
     def test_recorded_rows_are_read_back(self):
         with tempfile.TemporaryDirectory() as directory, \
                 patch.dict(os.environ, {"HERDR_PLUGIN_STATE_DIR": directory}):

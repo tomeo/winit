@@ -25,7 +25,8 @@ RECHECK_SECONDS = 30
 MIN_ROWS = 3
 MIN_RATIO = 0.1
 UNWRAPPED = 10_000
-LABELS = {"today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse", "prs": "PRs", "projects": "Projects"}
+LABELS = {"today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse", "prs": "PRs", "projects": "Projects",
+          "boarding": "On/Offboarding"}
 ROOT = Path(__file__).resolve().parent
 
 
@@ -88,11 +89,11 @@ def rows(session=None, keys=tuple(LABELS)):
     return found
 
 
-def heights(total, needs):
+def heights(total, needs, spare=-1):
     """Split total rows: small panels get their need, the others share the rest.
 
     needs holds rows per panel from top to bottom, None where unknown. When every
-    panel fits, the bottom panel takes what is left over.
+    panel fits, the panel at index spare takes what is left over.
     """
     needs = [None if n is None else max(MIN_ROWS, n) for n in needs]
     result = [None] * len(needs)
@@ -111,7 +112,7 @@ def heights(total, needs):
         for order, i in enumerate(open_):
             result[i] = base + (1 if order < extra else 0)
     elif result:
-        result[-1] += remaining
+        result[spare] += remaining
     return result
 
 
@@ -147,7 +148,9 @@ def height_steps(snapshot, pane_id, wanted_rows):
     if any(label not in by_label for label in labels):
         return []
     needs = [wanted_rows.get(by_label[label]) for label in labels]
-    plan = heights(sum(p["rect"]["height"] for p in panes), needs)
+    # Projects takes the rows nobody needs; it is the panel most worth scrolling.
+    spare = labels.index(LABELS["projects"]) if LABELS["projects"] in labels else -1
+    plan = heights(sum(p["rect"]["height"] for p in panes), needs, spare)
     steps, remaining = [], sum(plan)
     for index, split in enumerate(splits):
         # Herdr keeps every split between 10% and 90%; a panel held taller by

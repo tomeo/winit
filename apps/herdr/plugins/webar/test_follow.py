@@ -27,7 +27,8 @@ class FakeHerdr:
                       pane("w1:p3", "sites", "w1:t1", "Site Watch"),
                       pane("w1:p4", "pulse", "w1:t1", "Vartex Pulse"),
                       pane("w1:p5", "prs", "w1:t1", "PRs"),
-                      pane("w1:p6", "projects", "w1:t1", "Projects")]
+                      pane("w1:p6", "projects", "w1:t1", "Projects"),
+                      pane("w1:p7", "boarding", "w1:t1", "On/Offboarding")]
         self.calls, self.zoomed, self.race = [], set(), False
 
     def snapshot(self):
@@ -64,30 +65,30 @@ class FollowTests(unittest.TestCase):
     def test_move_pair_and_repeated_events_do_not_duplicate(self):
         api, state = FakeHerdr(), {}
         self.assertEqual(follow.reconcile(api,state),"ready")
-        self.assertEqual(len(api.calls),5)
+        self.assertEqual(len(api.calls),6)
         self.assertTrue(all("--no-focus" in call for call in api.calls))
-        self.assertEqual(state,{"today":"calendar","sites":"sites","pulse":"pulse","prs":"prs","projects":"projects"})
+        self.assertEqual(state,{"today":"calendar","sites":"sites","pulse":"pulse","prs":"prs","projects":"projects","boarding":"boarding"})
         self.assertEqual(follow.reconcile(api,state),"ready")
-        self.assertEqual(len(api.calls),5)
-        self.assertEqual(len(api.panes),8)
+        self.assertEqual(len(api.calls),6)
+        self.assertEqual(len(api.panes),9)
 
     def test_column_is_divided_evenly(self):
         api=FakeHerdr(); api.panes=api.panes[:3]
         follow.reconcile(api,{})
         resizes=[c for c in api.calls if c[:2]==("pane","resize")]
-        self.assertEqual([c[c.index("--direction")+1] for c in resizes][1:],["up","up","up"])
-        self.assertEqual([round(float(c[c.index("--amount")+1]),3) for c in resizes][1:],[0.3,0.25,0.167])
+        self.assertEqual([c[c.index("--direction")+1] for c in resizes][1:],["up","up","up","up"])
+        self.assertEqual([round(float(c[c.index("--amount")+1]),3) for c in resizes][1:],[0.333,0.3,0.25,0.167])
 
     def test_moved_panels_get_even_ratios(self):
         api,state=FakeHerdr(),{}
         follow.reconcile(api,state)
         ratios=[float(c[c.index("--ratio")+1]) for c in api.calls if c[:2]==("pane","move")][1:]
-        self.assertEqual([round(r,3) for r in ratios],[0.2,0.25,0.333,0.5])
+        self.assertEqual([round(r,3) for r in ratios],[0.167,0.2,0.25,0.333,0.5])
 
     def test_registry_uses_stable_terminal_ids_after_rename(self):
         api=FakeHerdr(); api.panes[3]["label"]="Custom label"
-        self.assertEqual(follow.reconcile(api,{"today":"calendar","sites":"sites","pulse":"pulse","prs":"prs","projects":"projects"}),"ready")
-        self.assertEqual(len(api.calls),5)
+        self.assertEqual(follow.reconcile(api,{"today":"calendar","sites":"sites","pulse":"pulse","prs":"prs","projects":"projects","boarding":"boarding"}),"ready")
+        self.assertEqual(len(api.calls),6)
 
     def test_legacy_pulse_label_is_adopted_and_renamed(self):
         api=FakeHerdr(); api.panes[5]["label"]="Pulse"
@@ -99,7 +100,7 @@ class FollowTests(unittest.TestCase):
         api=FakeHerdr(); api.panes=api.panes[:3]
         self.assertEqual(follow.reconcile(api,{}),"ready")
         opens=[c for c in api.calls if c[:3]==("plugin","pane","open")]
-        self.assertEqual(len(opens),5)
+        self.assertEqual(len(opens),6)
 
     def test_focus_race_reconciles_latest_tab(self):
         api=FakeHerdr(); api.race=True
@@ -120,7 +121,7 @@ class FollowTests(unittest.TestCase):
 
     def test_missing_middle_panel_is_stacked_below_the_top(self):
         api=FakeHerdr()
-        for index in (3,5,6,7):
+        for index in (3,5,6,7,8):
             api.panes[index]["tab_id"]="w2:t1"; api.panes[index]["pane_id"]="w2:x"+str(index)
         self.assertEqual(follow.reconcile(api,{}),"ready")
         self.assertEqual(len(api.calls),1)
@@ -138,7 +139,8 @@ class FollowTests(unittest.TestCase):
         with patch.object(follow,"shell_has_children",return_value=False):
             follow.resume_restored_panels(api,{})
         runs=[c for c in api.calls if c[:2]==("pane","run")]
-        self.assertEqual(len(runs),5)
+        self.assertEqual(len(runs),6)
+        self.assertTrue(any("boarding.py" in c[3] for c in runs))
         self.assertTrue(any("pulls.py" in c[3] for c in runs))
         self.assertTrue(any("projects.py" in c[3] for c in runs))
         self.assertTrue(any("panel.py" in c[3] for c in runs))

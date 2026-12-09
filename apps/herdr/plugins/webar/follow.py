@@ -17,7 +17,8 @@ import tomllib
 import fit
 
 PLUGIN_ID = "tomeo.webar"
-PANES = {"today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse", "prs": "PRs", "projects": "Projects"}
+PANES = {"today": "Meetings", "sites": "Site Watch", "pulse": "Vartex Pulse", "prs": "PRs", "projects": "Projects",
+         "boarding": "On/Offboarding"}
 ROOT = Path(__file__).resolve().parent
 # Labels used by earlier versions; such panes are adopted and given the new label.
 LEGACY = {"pulse": "Pulse"}
