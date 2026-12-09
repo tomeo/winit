@@ -28,12 +28,12 @@ class PullsTests(unittest.TestCase):
         lines = pulls.lines_for(found, None, 30)
         self.assertEqual(lines, ["ar#145 eb Fix",
                                  "ar#568 ti Guard retirement…",
-                                 "libellus#7 depen Bump x"])
+                                 "lb#7 depen Bump x"])
         self.assertEqual(lines[0].color, "2")
         self.assertEqual(lines[1].color, "36")
         self.assertTrue(all(len(line) <= 28 for line in lines))
         self.assertEqual(pulls.lines_for(found, None, pulls.fit.UNWRAPPED, titles_only=True),
-                         ["ar#145 eb", "ar#568 ti", "libellus#7 depen"])
+                         ["ar#145 eb", "ar#568 ti", "lb#7 depen"])
 
     def test_short_names(self):
         self.assertEqual([pulls.repo(n) for n in ("wesports-arena", "wesports-data", "robo-mike", "wesports-merx", "VartexAPI")],

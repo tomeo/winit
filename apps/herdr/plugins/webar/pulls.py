@@ -23,8 +23,8 @@ ORGS = ("Vartex-AB", "Wesports-Scandinavia-AB")
 REFRESH_SECONDS = 300
 # Short names; anything not listed falls back to the repository without its
 # wesports- prefix and to the first five characters of the author.
-REPO_SHORT = {"wesports-arena": "ar", "wesports-data": "dt", "robo-mike": "rm"}
-AUTHOR_SHORT = {"tomeo": "ti", "erikbulowwesports": "eb"}
+REPO_SHORT = {"wesports-arena": "ar", "wesports-data": "dt", "robo-mike": "rm", "libellus": "lb"}
+AUTHOR_SHORT = {"tomeo": "ti", "erikbulowwesports": "eb", "akjellman": "ak"}
 REPO_PREFIXES = ("wesports-",)
 AUTHOR_CHARS = 5
 FIELDS = ('.items[] | {repo: (.repository_url | split("/") | last), author: .user.login,'
