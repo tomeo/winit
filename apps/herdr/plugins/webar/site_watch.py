@@ -24,7 +24,6 @@ OUTCOMES = {
     "content_fail": (0, "× CONTENT"),
     "degraded": (1, "! DEGRADED"),
     "redirected": (1, "! REDIRECT"),
-    "blocked": (2, "! BLOCKED"),
 }
 
 
@@ -72,7 +71,9 @@ def select_problems(targets, now=None):
         elif active_incident:
             severity = target.get("incidentSeverity")
             rank, label = (0, "× ACUTE") if severity == "acute" else (1, "! WATCH")
-        elif outcome in ("ok", None):
+        elif outcome in ("ok", "blocked", None):
+            # Blocked checks (bot protection, 429) are not counted as down in
+            # Arena and raise no alarm, so they are not a problem here either.
             continue
         else:
             rank, label = 2, "! UNKNOWN"

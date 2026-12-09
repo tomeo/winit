@@ -85,8 +85,10 @@ It performs no probes or mutations and disables interactive Arena re-login.
 
 Each site uses one line, such as `429 example.com`, with no scheme, heading or
 count. Non-root paths are retained; `---` means no HTTP status was received.
-Unreachable/content failures are red; degraded/redirect/blocked states are amber.
-Blocked checks remain distinct from site failures. Maintenance and muted targets
+Unreachable/content failures are red; degraded/redirect states are amber.
+Blocked checks (bot protection or 429, typical for Shopify) are hidden like in
+Arena, where they count neither as down nor as an alarm; an open incident on
+such a target is still shown. Maintenance and muted targets
 are excluded. Healthy targets are hidden. Supplier incidents without target URLs
 are outside this URL list. Query strings and fragments are omitted from URLs;
 full diagnostics and status payloads are not stored. A failed fetch shows an

@@ -22,11 +22,11 @@ class SiteWatchTests(unittest.TestCase):
                 target(lastOutcome="content_fail", mutedUntil="2999-01-01 00:00:00")]
         self.assertEqual(watch.select_problems(rows), [])
 
-    def test_blocked_is_not_presented_as_down(self):
-        row = watch.select_problems([target(lastOutcome="blocked", lastStatus=429)])[0]
-        self.assertEqual(row[1], "https://shop.example.com/")
-        self.assertEqual(row[2], "! BLOCKED · 429")
-        self.assertNotIn("UNREACHABLE", row[2])
+    def test_blocked_is_hidden_unless_an_incident_is_open(self):
+        self.assertEqual(watch.select_problems([target(lastOutcome="blocked", lastStatus=429)]), [])
+        row = watch.select_problems([target(lastOutcome="blocked", lastStatus=429,
+                                            incidentStatus="open", incidentSeverity="acute")])[0]
+        self.assertEqual(row[2], "× ACUTE · 429")
 
     def test_all_problem_outcomes_and_open_incidents_are_visible(self):
         for outcome in watch.OUTCOMES:
