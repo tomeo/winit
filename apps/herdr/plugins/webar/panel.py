@@ -153,7 +153,9 @@ def fetch_events(now):
 
 
 def countdown(meetings, now, width):
-    """A bar counting down to the next meeting that has not started yet."""
+    """A bar counting down to the next meeting, hidden while one is ongoing."""
+    if any(start <= now < end for start, end, _ in meetings):
+        return []
     upcoming = [start for start, _, _ in meetings if start > now]
     if not upcoming:
         return []

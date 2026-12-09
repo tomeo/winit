@@ -88,7 +88,7 @@ class AgendaTests(unittest.TestCase):
         self.assertIn("stale", stale)
 
     def test_countdown_bar_to_next_meeting(self):
-        events = [event(self.now, -0.5, 0.5, subject="Ongoing"), event(self.now, 0.5, 1, subject="Next")]
+        events = [event(self.now, -1, 0, subject="Done"), event(self.now, 0.5, 1, subject="Next")]
         lines = panel.lines_for(events, self.now, self.now, None, 22)
         self.assertEqual(lines[0], "30m " + "█" * 8 + "░" * 8)
         self.assertEqual(lines[0].color, "36")
@@ -102,6 +102,11 @@ class AgendaTests(unittest.TestCase):
     def test_countdown_does_not_widen_the_column(self):
         lines = panel.lines_for([event(self.now, 0.5, 1)], self.now, self.now, None, panel.fit.UNWRAPPED)
         self.assertEqual(lines[0], "30m " + "█" * 3 + "░" * 3)
+
+    def test_no_countdown_during_a_meeting(self):
+        events = [event(self.now, -0.5, 0.5, subject="Ongoing"), event(self.now, 1, 2, subject="Next")]
+        lines = panel.lines_for(events, self.now, self.now, None, 22)
+        self.assertTrue(lines[0].endswith(" NOW"))
 
     def test_no_countdown_without_upcoming_meeting(self):
         lines = panel.lines_for([event(self.now, -0.5, 0.5)], self.now, self.now, None, 22)

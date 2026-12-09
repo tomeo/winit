@@ -6,7 +6,8 @@ minute and marks stale data explicitly when a fetch fails. Cyan highlights meeti
 times, green marks ongoing meetings and the empty state, and amber marks errors.
 At the top, a bar counts down to the next meeting that has not started:
 `18m ████░░`. It is full an hour or more ahead, empties as the meeting nears
-and turns amber in the last five minutes; it is gone when no meeting is left.
+and turns amber in the last five minutes. It is hidden during a meeting and
+when no meeting is left.
 The compact view omits internal headings, counts, update timestamps and help footers. Calendar data and
 credentials stay in memory; no calendar snapshots are saved or committed.
 
