@@ -4,6 +4,12 @@ Reads the open items (`- [ ] ID - [Project] title`) under `## Today` and
 `## Pågår` in ~/.codex/TODO.md, or the file named by `todo` in the plugin's
 settings.json. Shows one line per project with the number of open items, most
 first. The private TODO is never read, and nothing is written to disk.
+
+Projects are grouped under the `## Category` headings of ~/.codex/PROJECTS.md
+(or `categories` in settings.json): each `- name` line there claims the projects
+whose tag is that name or starts with it, the longest name winning. A name
+written `- 🔥 name` marks a priority project, shown first with the flame.
+Unclaimed projects go under Other.
 """
 
 import argparse
@@ -21,6 +27,9 @@ import fit
 from panel import ColoredLine, clean, draw
 
 DEFAULT_TODO = Path.home() / ".codex" / "TODO.md"
+DEFAULT_CATEGORIES = Path.home() / ".codex" / "PROJECTS.md"
+PRIORITY = "🔥"
+OTHER = "Other"
 SECTIONS = {"Today", "Pågår"}
 CHECK_SECONDS = 30
 ITEM = re.compile(r"^- \[ \] TODO-\S+\s+\S*\s*\[([^\]]+)\]")
@@ -30,16 +39,69 @@ class ReadError(Exception):
     """Fixed, safe UI error without file contents."""
 
 
-def todo_path():
+def setting_path(name, default):
     directory = os.environ.get("HERDR_PLUGIN_CONFIG_DIR")
     if directory:
         try:
-            value = json.loads((Path(directory) / "settings.json").read_text(encoding="utf-8")).get("todo")
+            value = json.loads((Path(directory) / "settings.json").read_text(encoding="utf-8")).get(name)
             if isinstance(value, str) and value.strip():
                 return Path(os.path.expanduser(value.strip()))
         except (OSError, ValueError, AttributeError):
             pass
-    return DEFAULT_TODO
+    return default
+
+
+def todo_path():
+    return setting_path("todo", DEFAULT_TODO)
+
+
+def categories_path():
+    return setting_path("categories", DEFAULT_CATEGORIES)
+
+
+def key(name):
+    """Compare tags loosely: case, spacing and spaces around slashes do not matter."""
+    return re.sub(r"\s*/\s*", "/", " ".join(name.split())).lower()
+
+
+def parse_categories(text):
+    """[(category, [(name, priority)])] in file order."""
+    categories = []
+    for line in text.splitlines():
+        if line.startswith("## "):
+            categories.append((line[3:].strip(), []))
+        elif categories and line.startswith("- "):
+            name = line[2:].strip()
+            priority = name.startswith(PRIORITY)
+            name = name.removeprefix(PRIORITY).strip()
+            if name:
+                categories[-1][1].append((name, priority))
+    return categories
+
+
+def read_categories(path):
+    """Categories, or [] when the file is missing; grouping is optional."""
+    try:
+        return parse_categories(path.read_text(encoding="utf-8-sig"))
+    except OSError:
+        return []
+
+
+def grouped(projects, categories):
+    """[(category, [(count, name, priority)])]: priority first, empty groups left out."""
+    claims = []
+    for category, names in categories:
+        claims += [(key(name), category, priority) for name, priority in names]
+    claims.sort(key=lambda c: -len(c[0]))
+    groups = {category: [] for category, _ in categories}
+    groups.setdefault(OTHER, [])
+    for count, name in projects:
+        tag = key(name)
+        claim = next((c for c in claims if tag == c[0] or tag.startswith((c[0] + "/", c[0] + " "))), None)
+        category, priority = (claim[1], claim[2]) if claim else (OTHER, False)
+        groups[category].append((count, name, priority))
+    return [(category, sorted(rows, key=lambda r: not r[2]))
+            for category, rows in groups.items() if rows]
 
 
 def active_projects(text):
@@ -64,7 +126,7 @@ def read_projects(path):
         raise ReadError("TODO.md unreadable") from None
 
 
-def lines_for(projects, error, width):
+def lines_for(projects, error, width, categories=()):
     width = max(10, width - 2)
     lines = []
     if error:
@@ -75,8 +137,19 @@ def lines_for(projects, error, width):
         return lines
     if not projects:
         lines.append("No active projects")
-    for count, name in projects:
-        lines.append(ColoredLine(f"{count} {clean(name)}", "36"))
+    if not categories:
+        for count, name in projects:
+            lines.append(ColoredLine(f"{count} {clean(name)}", "36"))
+        return lines
+    for category, rows in grouped(projects, categories):
+        if lines:
+            lines.append("")
+        lines.append(ColoredLine(clean(category), "1"))
+        for count, name, priority in rows:
+            if priority:
+                lines.append(ColoredLine(f"{PRIORITY}{count} {clean(name)}", "1;33"))
+            else:
+                lines.append(ColoredLine(f"{count} {clean(name)}", "36"))
     return lines
 
 
@@ -85,32 +158,34 @@ def main():
     parser.add_argument("--once", action="store_true", help="Print a single snapshot")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8", newline="\n")
-    projects, error, seen, next_check = None, None, None, 0
+    projects, categories, error, seen, next_check = None, [], None, None, 0
     fitter = fit.Fitter("projects")
     if not args.once:
         sys.stdout.write("\033[?1049h\033[?25l")
     try:
         while True:
             if time.monotonic() >= next_check:
-                path = todo_path()
+                path, grouping = todo_path(), categories_path()
                 try:
-                    stamp = (str(path), path.stat().st_mtime_ns)
+                    stamp = (str(path), path.stat().st_mtime_ns, str(grouping),
+                             grouping.stat().st_mtime_ns if grouping.exists() else None)
                 except OSError:
                     stamp = None
                 # The file is large; reread it only when it has changed.
                 if stamp is None or stamp != seen:
+                    categories = read_categories(grouping)
                     try:
                         projects, error, seen = read_projects(path), None, stamp
                     except ReadError as failure:
                         error, seen = str(failure), None
                 next_check = time.monotonic() + CHECK_SECONDS
-            lines = lines_for(projects, error, shutil.get_terminal_size().columns)
+            lines = lines_for(projects, error, shutil.get_terminal_size().columns, categories)
             if args.once:
                 print("\n".join(lines))
                 return 1 if error else 0
             draw(lines)
             if projects is not None:
-                fitter.update(lines_for(projects, error, fit.UNWRAPPED), lines)
+                fitter.update(lines_for(projects, error, fit.UNWRAPPED, categories), lines)
             time.sleep(1)
     except KeyboardInterrupt:
         return 0

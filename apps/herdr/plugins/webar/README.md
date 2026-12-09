@@ -173,7 +173,26 @@ global work TODO, `~/.codex/TODO.md`: one line per project with the number of
 open items, most first, such as `2 Acta`. The project is the bracketed tag as
 written, so `Outlook` and `Outlook / Vartex` are separate lines.
 
-The file is checked every 30 seconds and reread only when it has changed. Set
+The projects are grouped under the `## Category` headings of
+`~/.codex/PROJECTS.md`, next to the TODO:
+
+```markdown
+## WSG
+- wesports-data
+- 🔥 Merx
+
+## VTX
+- Vartex
+```
+
+A `- name` line takes the projects whose tag is that name or starts with it
+(`Vartex` takes `Vartex Service` and `Vartex/Azure`); the longest name wins, and
+case and spaces around `/` do not matter. `- 🔥 name` marks a priority project,
+shown first in its group as `🔥2 Merx/HFN`. Projects no line takes are listed
+under Other. Without the file the list stays flat. Set `"categories"` in the
+plugin's `settings.json` to read another file.
+
+The files are checked every 30 seconds and reread only when one has changed. Set
 `"todo"` in the plugin's `settings.json` to read another file. The private TODO
 is never read; nothing is written or stored.
 
