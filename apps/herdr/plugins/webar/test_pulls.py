@@ -40,8 +40,8 @@ class PullsTests(unittest.TestCase):
                          ["Add x", "y", "z", "Fix the bug", "feat:", "(no title)"])
 
     def test_short_names(self):
-        self.assertEqual([pulls.repo(n) for n in ("wesports-arena", "wesports-data", "robo-mike", "wesports-merx", "VartexAPI")],
-                         ["ar", "dt", "rm", "merx", "VartexAPI"])
+        self.assertEqual([pulls.repo(n) for n in ("wesports-arena", "wesports-data", "robo-mike", "wesports-merx", "VartexAPI", "vartex-service", "other-repo")],
+                         ["ar", "dt", "rm", "merx", "va", "vs", "other-repo"])
         self.assertEqual([pulls.author(n) for n in ("tomeo", "ErikBulowWesports", "someone")], ["ti", "eb", "someo"])
 
     def test_no_open_prs(self):
