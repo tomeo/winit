@@ -112,7 +112,8 @@ def lines_for(data, error, width, titles_only=False):
         if mark == "!":
             # Third parties: no heading, one short grey line per service.
             for name, status in services(summary):
-                lines.append(ColoredLine(f"{name} {status}" if status else name,
+                status = status[:3].upper()
+                lines.append(ColoredLine(f"{status} {name}" if status else name,
                                          "90", status, STATUS_BADGE))
             continue
         lines.append(ColoredLine(f"{mark} {title}", color))
