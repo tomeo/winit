@@ -23,13 +23,14 @@ class PulseTests(unittest.TestCase):
                            panel("Sites", "issue", "2 of 9 brands need attention")],
                 "exceptions": [panel("Addnature order matching", "ok")]}
         lines = pulse.lines_for(data, None, 40)
-        self.assertEqual([str(line) for line in lines if not line.startswith("  ")],
+        self.assertEqual([str(line) for line in lines if line and not line.startswith("  ")],
                          ["× Sites", "? Garp", "DEG Klarna"])
         self.assertEqual((lines[-1].color, lines[-1].badge), ("90", "DEG"))
         self.assertIn("\033[1;97;41m DEG \033[0m", pulse.styled_line(lines[-1], 0, 40))
+        self.assertEqual(lines[-2], "")
         self.assertIn("  2 of 9 brands need attention", lines)
         self.assertEqual(pulse.lines_for(data, None, pulse.fit.UNWRAPPED, titles_only=True),
-                         ["× Sites", "? Garp", "DEG Klarna"])
+                         ["× Sites", "? Garp", "", "DEG Klarna"])
 
     def test_failing_process_is_named_with_its_age(self):
         now = 1_800_000_000
