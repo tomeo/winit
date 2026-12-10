@@ -127,7 +127,12 @@ python apps/herdr/plugins/webar/site_watch.py --once
 The third pane, titled Vartex Pulse and below Site Watch, shows the Pulse verdict: `✓ Order flow OK`
 when every area is within limits, otherwise one line per area, worst first
 (`×` needs attention, `?` status unknown), with Pulse's own short summary
-wrapped beneath. Third-party advisories get no heading: each affected service
+wrapped beneath. For the process check areas (E37 to Garp, Garp to Ongoing,
+Ongoing to Garp) it instead names each failing process and how long it has
+failed, such as `× Warehouse transfer 13m`, from `/api/sync-apps`. Pulse keeps
+no history, so the panel remembers when it first saw each failure in
+`pulse-since.json` in its state folder; a failed scheduled task counts from its
+last run. Third-party advisories get no heading: each affected service
 is one grey line led by its status, cut to three capitals in white on red,
 such as `DEG Cloudflare`. It is the same verdict as Pulse's fullscreen
 board: general flow stops only. Pulse's per-order matching exceptions are not

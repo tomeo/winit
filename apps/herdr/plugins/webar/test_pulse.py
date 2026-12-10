@@ -1,6 +1,9 @@
 """Offline tests for the Pulse panel; no network or wsg calls."""
 
+import tempfile
 import unittest
+from datetime import datetime, timezone
+from pathlib import Path
 
 import pulse
 
@@ -27,6 +30,26 @@ class PulseTests(unittest.TestCase):
         self.assertIn("  2 of 9 brands need attention", lines)
         self.assertEqual(pulse.lines_for(data, None, pulse.fit.UNWRAPPED, titles_only=True),
                          ["× Sites", "? Garp", "DEG Klarna"])
+
+    def test_failing_process_is_named_with_its_age(self):
+        now = 1_800_000_000
+        stamp = lambda seconds: datetime.fromtimestamp(now - seconds, timezone.utc).isoformat()
+        task = {"id": "ongoing-main", "state": "Ready", "enabled": True, "lastRunAt": stamp(780),
+                "nextRunAt": None, "result": 267014, "runLimitSeconds": 3600}
+        ok = dict(task, id="ongoing-b2b", result=0)
+        sync = {"hosts": [{"host": "integration", "observedAt": stamp(60), "receivedAt": stamp(60),
+                           "components": [task, ok]}]}
+        found = [row for row in pulse.sync_problems(sync, now) if row[0] == "transfer"]
+        self.assertEqual([row[2] for row in found], ["Warehouse transfer"])
+        with tempfile.TemporaryDirectory() as folder:
+            path = Path(folder) / "since.json"
+            since = pulse.track(found, now, path)
+            self.assertEqual(pulse.track(found, now + 3600, path), since)
+            self.assertEqual(pulse.track([], now, path), {})
+        data = {"panels": [panel("Garp to Ongoing", "issue", "1 of 2 process checks need attention")],
+                "details": {"found": found, "since": since}}
+        data["panels"][0]["id"] = "transfer"
+        self.assertEqual(pulse.lines_for(data, None, 40, now=now), ["× Warehouse transfer 13m"])
 
     def test_services_one_per_item(self):
         self.assertEqual(pulse.services("Cloudflare (degraded), OpenAI"),

@@ -9,6 +9,8 @@ never start an interactive sign-in.
 import argparse
 import json
 import os
+from datetime import datetime
+from pathlib import Path
 import re
 import shutil
 import subprocess
@@ -22,6 +24,21 @@ import fit
 from panel import ColoredLine, clean, draw, styled_line
 
 SUMMARY_URL = "https://pulse.vartex.se/api/summary"
+SYNC_URL = "https://pulse.vartex.se/api/sync-apps"
+SINCE_FILE = "pulse-since.json"
+# Pulse's process checks (src/shared/syncApps.ts): id, short name, panel, kind.
+SYNC_APPS = [
+    ("e37-outdoor", "Outdoor E37 agent", "imports", "service"),
+    ("e37-fitness", "Fitness E37 agent", "imports", "service"),
+    ("garp-split", "Outdoor import", "imports", "service"),
+    ("garp-e37", "E37 import", "imports", "service"),
+    ("garp-zid", "Zidcore import", "imports", "service"),
+    ("ongoing-main", "Warehouse transfer", "transfer", "task"),
+    ("ongoing-b2b", "B2B warehouse transfer", "transfer", "task"),
+    ("ongoing-incoming", "Warehouse feedback", "feedback", "task"),
+    ("ongoing-returns", "Returns", "feedback", "task"),
+]
+FRESH_SECONDS = 15 * 60
 REFRESH_SECONDS = 120
 USER_AGENT = "webar-pulse/1.0"
 STATUS_BADGE = "1;97;41"
@@ -42,18 +59,27 @@ def arena_token():
     return token
 
 
+def get_json(url, token):
+    request = urllib.request.Request(url, headers={
+        "Authorization": "Bearer " + token, "Accept": "application/json", "User-Agent": USER_AGENT})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        body = response.read(1_048_577)
+    if len(body) > 1_048_576:
+        raise FetchError("Pulse unavailable")
+    return json.loads(body)
+
+
 def fetch_summary():
     try:
-        request = urllib.request.Request(SUMMARY_URL, headers={
-            "Authorization": "Bearer " + arena_token(),
-            "Accept": "application/json", "User-Agent": USER_AGENT})
-        with urllib.request.urlopen(request, timeout=20) as response:
-            body = response.read(1_048_577)
-        if len(body) > 1_048_576:
+        token = arena_token()
+        data = get_json(SUMMARY_URL, token)
+        if not isinstance(data, dict) or not isinstance(data.get("panels"), list):
             raise FetchError("Pulse unavailable")
-        data = json.loads(body)
-        if not isinstance(data.get("panels"), list):
-            raise FetchError("Pulse unavailable")
+        try:
+            # Process detail is best effort: without it the summary line stays.
+            data["sync"] = get_json(SYNC_URL, token)
+        except Exception:
+            data["sync"] = None
         return data
     except urllib.error.HTTPError as failure:
         raise FetchError("Pulse access denied" if failure.code in (401, 403) else "Pulse unavailable") from None
@@ -63,6 +89,82 @@ def fetch_summary():
         raise
     except Exception:
         raise FetchError("Pulse unavailable") from None
+
+
+def parse_time(value):
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None
+
+
+def sync_problems(sync, now):
+    """(panel, id, name, state, last_run) for every process check that is not OK.
+
+    Mirrors syncChecks in Pulse so the panel names the same processes Pulse counts.
+    """
+    hosts = {h.get("host"): h for h in (sync or {}).get("hosts") or [] if isinstance(h, dict)}
+    host_of = {"service": "erp", "task": "integration"}
+    result = []
+    for app_id, name, panel, kind in SYNC_APPS:
+        report = hosts.get(host_of[kind]) or {}
+        row = next((c for c in report.get("components") or [] if isinstance(c, dict) and c.get("id") == app_id), None)
+        seen, received = parse_time(report.get("observedAt")), parse_time(report.get("receivedAt"))
+        state, last = "unknown", None
+        if row and seen and received and abs(now - seen) <= FRESH_SECONDS and abs(now - received) <= FRESH_SECONDS:
+            status = row.get("state")
+            if kind == "service":
+                state = "ok" if status == "Running" else "issue" if status == "Stopped" else "unknown"
+            else:
+                last, limit, code = parse_time(row.get("lastRunAt")), row.get("runLimitSeconds"), row.get("result")
+                if row.get("enabled") is False or status == "Disabled":
+                    state = "issue"
+                elif row.get("enabled") is not True or last is None or last - now > 60:
+                    state = "unknown"
+                elif status == "Running" and limit and seen - last > limit:
+                    state = "issue"
+                elif status == "Running":
+                    state = "ok"
+                elif code not in (None, 0):
+                    state = "issue"
+                elif status == "Ready" and code == 0:
+                    state = "ok"
+        if state != "ok":
+            result.append((panel, app_id, name, state, last))
+    return result
+
+
+def track(found, now, path=None):
+    """{id: since}: when each failing process was first seen failing.
+
+    Pulse keeps no history, so the panel remembers it. A failed task counts
+    from its last run; anything else from the first time it was seen.
+    """
+    known = {}
+    if path:
+        try:
+            known = json.loads(Path(path).read_text(encoding="utf-8"))
+        except (OSError, ValueError):
+            known = {}
+    since = {}
+    for _panel, app_id, _name, _state, last in found:
+        old = known.get(app_id)
+        since[app_id] = old if isinstance(old, (int, float)) else min(now, last) if last else now
+    if path and since != known:
+        try:
+            Path(path).write_text(json.dumps(since), encoding="utf-8")
+        except OSError:
+            pass
+    return since
+
+
+def age(seconds):
+    minutes = max(0, int(seconds // 60))
+    if minutes < 60:
+        return f"{minutes}m"
+    if minutes < 48 * 60:
+        return f"{minutes // 60}h"
+    return f"{minutes // 1440}d"
 
 
 def problems(data):
@@ -82,7 +184,8 @@ def problems(data):
             (mark, color), rank = MARKS[state], 0 if state == "issue" else 1
         else:
             mark, color, rank = "?", "33", 1
-        rows.append((rank, mark, color, clean(panel.get("title") or "?"), clean(panel.get("summary") or "")))
+        rows.append((rank, mark, color, clean(panel.get("title") or "?"), clean(panel.get("summary") or ""),
+                     panel.get("id")))
     return [row[1:] for row in sorted(rows, key=lambda row: row[0])]
 
 
@@ -96,7 +199,7 @@ def services(summary):
     return result
 
 
-def lines_for(data, error, width, titles_only=False):
+def lines_for(data, error, width, titles_only=False, now=None):
     width = max(10, width - 2)
     lines = []
     if error:
@@ -108,7 +211,17 @@ def lines_for(data, error, width, titles_only=False):
     rows = problems(data)
     if not rows:
         lines.append("✓ Order flow OK")
-    for mark, color, title, summary in rows:
+    now = time.time() if now is None else now
+    details = data.get("details") or {}
+    for mark, color, title, summary, panel_id in rows:
+        processes = [row for row in details.get("found", []) if row[0] == panel_id]
+        if processes:
+            # Name each failing process and how long it has failed, not a count.
+            for _panel, app_id, name, state, _last in processes:
+                pmark, pcolor = MARKS.get(state, MARKS["unknown"])
+                since = details.get("since", {}).get(app_id)
+                lines.append(ColoredLine(f"{pmark} {name}" + (f" {age(now - since)}" if since else ""), pcolor))
+            continue
         if mark == "!":
             # Third parties: no heading, one short grey line per service.
             for name, status in services(summary):
@@ -138,6 +251,10 @@ def main():
                     draw(lines_for(data, error, shutil.get_terminal_size().columns))
                 try:
                     data, error = fetch_summary(), None
+                    found = sync_problems(data.get("sync"), time.time())
+                    state = fit.state_dir()
+                    data["details"] = {"found": found,
+                                       "since": track(found, time.time(), state / SINCE_FILE if state else None)}
                 except FetchError as failure:
                     error = str(failure)
                 next_refresh = time.monotonic() + REFRESH_SECONDS
