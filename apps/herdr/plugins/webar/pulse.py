@@ -217,10 +217,10 @@ def lines_for(data, error, width, titles_only=False, now=None):
         processes = [row for row in details.get("found", []) if row[0] == panel_id]
         if processes:
             # Name each failing process and how long it has failed, not a count.
-            for _panel, app_id, name, state, _last in processes:
-                pmark, pcolor = MARKS.get(state, MARKS["unknown"])
+            for _panel, app_id, name, _state, _last in processes:
                 since = details.get("since", {}).get(app_id)
-                lines.append(ColoredLine(f"{pmark} {name}" + (f" {age(now - since)}" if since else ""), pcolor))
+                badge = age(now - since) if since else "?"
+                lines.append(ColoredLine(f"{badge} {name}", "0", badge, STATUS_BADGE))
             continue
         if mark == "!":
             # Third parties: no heading, one short grey line per service.

@@ -49,7 +49,8 @@ class PulseTests(unittest.TestCase):
         data = {"panels": [panel("Garp to Ongoing", "issue", "1 of 2 process checks need attention")],
                 "details": {"found": found, "since": since}}
         data["panels"][0]["id"] = "transfer"
-        self.assertEqual(pulse.lines_for(data, None, 40, now=now), ["× Ongoing_Hästveda 13m"])
+        self.assertEqual(pulse.lines_for(data, None, 40, now=now), ["13m Ongoing_Hästveda"])
+        self.assertEqual(pulse.lines_for(data, None, 40, now=now)[0].badge, "13m")
 
     def test_services_one_per_item(self):
         self.assertEqual(pulse.services("Cloudflare (degraded), OpenAI"),

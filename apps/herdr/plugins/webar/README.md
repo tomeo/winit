@@ -129,7 +129,7 @@ when every area is within limits, otherwise one line per area, worst first
 (`×` needs attention, `?` status unknown), with Pulse's own short summary
 wrapped beneath. For the process check areas (E37 to Garp, Garp to Ongoing,
 Ongoing to Garp) it instead names each failing job (its Windows service or scheduled task name) and how long it has
-failed, such as `× Ongoing_Hästveda 13m`, from `/api/sync-apps`. Pulse keeps
+failed, time first in white on red, such as `13m Ongoing_Hästveda`, from `/api/sync-apps`. Pulse keeps
 no history, so the panel remembers when it first saw each failure in
 `pulse-since.json` in its state folder; a failed scheduled task counts from its
 last run. Third-party advisories get no heading: each affected service
