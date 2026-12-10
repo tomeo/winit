@@ -40,7 +40,7 @@ class PulseTests(unittest.TestCase):
         sync = {"hosts": [{"host": "integration", "observedAt": stamp(60), "receivedAt": stamp(60),
                            "components": [task, ok]}]}
         found = [row for row in pulse.sync_problems(sync, now) if row[0] == "transfer"]
-        self.assertEqual([row[2] for row in found], ["Warehouse transfer"])
+        self.assertEqual([row[2] for row in found], ["Ongoing_Hästveda"])
         with tempfile.TemporaryDirectory() as folder:
             path = Path(folder) / "since.json"
             since = pulse.track(found, now, path)
@@ -49,7 +49,7 @@ class PulseTests(unittest.TestCase):
         data = {"panels": [panel("Garp to Ongoing", "issue", "1 of 2 process checks need attention")],
                 "details": {"found": found, "since": since}}
         data["panels"][0]["id"] = "transfer"
-        self.assertEqual(pulse.lines_for(data, None, 40, now=now), ["× Warehouse transfer 13m"])
+        self.assertEqual(pulse.lines_for(data, None, 40, now=now), ["× Ongoing_Hästveda 13m"])
 
     def test_services_one_per_item(self):
         self.assertEqual(pulse.services("Cloudflare (degraded), OpenAI"),

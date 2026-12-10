@@ -26,17 +26,17 @@ from panel import ColoredLine, clean, draw, styled_line
 SUMMARY_URL = "https://pulse.vartex.se/api/summary"
 SYNC_URL = "https://pulse.vartex.se/api/sync-apps"
 SINCE_FILE = "pulse-since.json"
-# Pulse's process checks (src/shared/syncApps.ts): id, short name, panel, kind.
+# Pulse's process checks (src/shared/syncApps.ts): id, job name, panel, kind.
 SYNC_APPS = [
-    ("e37-outdoor", "Outdoor E37 agent", "imports", "service"),
-    ("e37-fitness", "Fitness E37 agent", "imports", "service"),
-    ("garp-split", "Outdoor import", "imports", "service"),
-    ("garp-e37", "E37 import", "imports", "service"),
-    ("garp-zid", "Zidcore import", "imports", "service"),
-    ("ongoing-main", "Warehouse transfer", "transfer", "task"),
-    ("ongoing-b2b", "B2B warehouse transfer", "transfer", "task"),
-    ("ongoing-incoming", "Warehouse feedback", "feedback", "task"),
-    ("ongoing-returns", "Returns", "feedback", "task"),
+    ("e37-outdoor", "E37SVC$wesportsoutdoor", "imports", "service"),
+    ("e37-fitness", "E37SVC$träningsmaskiner", "imports", "service"),
+    ("garp-split", "SplitGarpE37Service", "imports", "service"),
+    ("garp-e37", "GarpE37Service", "imports", "service"),
+    ("garp-zid", "GarpZidE37Service", "imports", "service"),
+    ("ongoing-main", "Ongoing_Hästveda", "transfer", "task"),
+    ("ongoing-b2b", "Ongoing_Hästveda_B2B", "transfer", "task"),
+    ("ongoing-incoming", "Ongoing_Hästveda_INCOMING", "feedback", "task"),
+    ("ongoing-returns", "Ongoing_Hästveda_RETURNS", "feedback", "task"),
 ]
 FRESH_SECONDS = 15 * 60
 REFRESH_SECONDS = 120
