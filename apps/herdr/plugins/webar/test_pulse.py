@@ -21,10 +21,15 @@ class PulseTests(unittest.TestCase):
                 "exceptions": [panel("Addnature order matching", "ok")]}
         lines = pulse.lines_for(data, None, 40)
         self.assertEqual([str(line) for line in lines if not line.startswith("  ")],
-                         ["× Sites", "? Garp", "! Third parties"])
+                         ["× Sites", "? Garp", "Klarna degraded"])
+        self.assertEqual(lines[-1].color, "90")
         self.assertIn("  2 of 9 brands need attention", lines)
         self.assertEqual(pulse.lines_for(data, None, pulse.fit.UNWRAPPED, titles_only=True),
-                         ["× Sites", "? Garp", "! Third parties"])
+                         ["× Sites", "? Garp", "Klarna degraded"])
+
+    def test_services_one_per_item(self):
+        self.assertEqual(pulse.services("Cloudflare (degraded), OpenAI (unknown)"),
+                         ["Cloudflare degraded", "OpenAI unknown"])
 
     def test_single_order_exceptions_are_not_shown(self):
         data = {"panels": [panel("Sites", "ok")], "exceptions": [panel("Rull order matching", "issue", "late")]}

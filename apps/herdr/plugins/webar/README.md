@@ -126,8 +126,9 @@ python apps/herdr/plugins/webar/site_watch.py --once
 
 The third pane, titled Vartex Pulse and below Site Watch, shows the Pulse verdict: `✓ Order flow OK`
 when every area is within limits, otherwise one line per area, worst first
-(`×` needs attention, `?` status unknown, `!` supplier advisory), with Pulse's
-own short summary wrapped beneath. It is the same verdict as Pulse's fullscreen
+(`×` needs attention, `?` status unknown), with Pulse's own short summary
+wrapped beneath. Third-party advisories get no heading: each affected service
+is one grey line, such as `Cloudflare degraded`. It is the same verdict as Pulse's fullscreen
 board: general flow stops only. Pulse's per-order matching exceptions are not
 shown.
 

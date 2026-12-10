@@ -9,6 +9,7 @@ never start an interactive sign-in.
 import argparse
 import json
 import os
+import re
 import shutil
 import subprocess
 import sys
@@ -84,6 +85,12 @@ def problems(data):
     return [row[1:] for row in sorted(rows, key=lambda row: row[0])]
 
 
+def services(summary):
+    """'Cloudflare (degraded), OpenAI (unknown)' -> ['Cloudflare degraded', 'OpenAI unknown']."""
+    return [re.sub(r"\s*\(([^)]*)\)", r" \1", part).strip()
+            for part in re.split(r",\s*(?![^()]*\))", summary) if part.strip()]
+
+
 def lines_for(data, error, width, titles_only=False):
     width = max(10, width - 2)
     lines = []
@@ -97,6 +104,10 @@ def lines_for(data, error, width, titles_only=False):
     if not rows:
         lines.append("✓ Order flow OK")
     for mark, color, title, summary in rows:
+        if mark == "!":
+            # Third parties: no heading, one short grey line per service.
+            lines += [ColoredLine(item, "90") for item in services(summary)]
+            continue
         lines.append(ColoredLine(f"{mark} {title}", color))
         if summary and not titles_only:
             lines += ["  " + part for part in textwrap.wrap(summary, max(1, width - 2))]
