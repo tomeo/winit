@@ -19,11 +19,12 @@ import urllib.error
 import urllib.request
 
 import fit
-from panel import ColoredLine, clean, draw
+from panel import ColoredLine, clean, draw, styled_line
 
 SUMMARY_URL = "https://pulse.vartex.se/api/summary"
 REFRESH_SECONDS = 120
 USER_AGENT = "webar-pulse/1.0"
+STATUS_BADGE = "1;97;41"
 MARKS = {"issue": ("×", "1;31"), "unknown": ("?", "33")}
 
 
@@ -86,9 +87,13 @@ def problems(data):
 
 
 def services(summary):
-    """'Cloudflare (degraded), OpenAI (unknown)' -> ['Cloudflare degraded', 'OpenAI unknown']."""
-    return [re.sub(r"\s*\(([^)]*)\)", r" \1", part).strip()
-            for part in re.split(r",\s*(?![^()]*\))", summary) if part.strip()]
+    """'Cloudflare (degraded), OpenAI' -> [('Cloudflare', 'degraded'), ('OpenAI', '')]."""
+    result = []
+    for part in re.split(r",\s*(?![^()]*\))", summary):
+        match = re.fullmatch(r"\s*(.*?)\s*(?:\(([^)]*)\))?\s*", part)
+        if match and match.group(1):
+            result.append((match.group(1), (match.group(2) or "").strip()))
+    return result
 
 
 def lines_for(data, error, width, titles_only=False):
@@ -106,7 +111,9 @@ def lines_for(data, error, width, titles_only=False):
     for mark, color, title, summary in rows:
         if mark == "!":
             # Third parties: no heading, one short grey line per service.
-            lines += [ColoredLine(item, "90") for item in services(summary)]
+            for name, status in services(summary):
+                lines.append(ColoredLine(f"{name} {status}" if status else name,
+                                         "90", status, STATUS_BADGE))
             continue
         lines.append(ColoredLine(f"{mark} {title}", color))
         if summary and not titles_only:

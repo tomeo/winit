@@ -195,9 +195,10 @@ def lines_for(events, now, updated, error, width, loading=False):
 class ColoredLine(str):
     """Plain display text with a trusted color selected by its provider."""
 
-    def __new__(cls, text, color):
+    def __new__(cls, text, color, badge="", badge_color=""):
+        # badge: a trusted suffix of text drawn in its own color.
         value = super().__new__(cls, text)
-        value.color = color
+        value.color, value.badge, value.badge_color = color, badge, badge_color
         return value
 
 
@@ -206,6 +207,9 @@ def styled_line(line, index, width):
     text = clean(line)[:max(1, width - 2)]
     if isinstance(line, ColoredLine):
         color = line.color
+        if line.badge and text.endswith(line.badge):
+            head = text[:-len(line.badge)]
+            return f"\033[{color}m{head}\033[0m\033[{line.badge_color}m {line.badge} \033[0m"
     elif text.startswith("×"):
         color = "1;31"
     elif text.startswith("!"):
