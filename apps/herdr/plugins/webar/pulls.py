@@ -39,7 +39,7 @@ class FetchError(Exception):
 
 def fetch_pulls():
     """Open PRs as dicts, ordered by repository and then oldest first."""
-    query = "is:pr is:open " + " ".join("org:" + org for org in ORGS)
+    query = "is:pr is:open draft:false " + " ".join("org:" + org for org in ORGS)
     try:
         response = subprocess.run(
             ["gh", "api", "-X", "GET", "search/issues", "--paginate", "-f", "q=" + query,
@@ -97,6 +97,7 @@ def lines_for(pulls, error, width, titles_only=False):
         if not error:
             lines.append("… Loading")
         return lines
+    pulls = [pull for pull in pulls if not pull.get("draft")]
     if not pulls:
         lines.append("✓ No open PRs")
     for pull in pulls:
@@ -105,7 +106,7 @@ def lines_for(pulls, error, width, titles_only=False):
         head = f"{tag} {author(pull.get('author'))}"
         # Only repository and author decide the column width; the title fills the rest.
         text = head if titles_only else fitted(f"{head} {title(pull.get('title'))}", width)
-        lines.append(ColoredLine(text, "2" if pull.get("draft") else "36"))
+        lines.append(ColoredLine(text, "36"))
     return lines
 
 

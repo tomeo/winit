@@ -24,16 +24,19 @@ class PullsTests(unittest.TestCase):
                          pr("wesports-arena", "erikbulowwesports", "Fix", "2026-12-01", draft=True, number=145)])
         with patch.object(pulls.subprocess, "run", return_value=gh(out + "\n")) as run:
             found = pulls.fetch_pulls()
-        self.assertIn("q=is:pr is:open org:Vartex-AB org:Wesports-Scandinavia-AB", run.call_args.args[0])
+        self.assertIn("q=is:pr is:open draft:false org:Vartex-AB org:Wesports-Scandinavia-AB", run.call_args.args[0])
         lines = pulls.lines_for(found, None, 30)
-        self.assertEqual(lines, ["ar#145 eb Fix",
-                                 "ar#568 ti Guard retirement…",
+        self.assertEqual(lines, ["ar#568 ti Guard retirement…",
                                  "lb#7 depen Bump x"])
-        self.assertEqual(lines[0].color, "2")
+        self.assertEqual(lines[0].color, "36")
         self.assertEqual(lines[1].color, "36")
         self.assertTrue(all(len(line) <= 28 for line in lines))
         self.assertEqual(pulls.lines_for(found, None, pulls.fit.UNWRAPPED, titles_only=True),
-                         ["ar#145 eb", "ar#568 ti", "lb#7 depen"])
+                         ["ar#568 ti", "lb#7 depen"])
+
+    def test_only_drafts_show_empty_state(self):
+        found = [json.loads(pr("wesports-arena", "tomeo", "Draft", "2026-12-01", draft=True))]
+        self.assertEqual(pulls.lines_for(found, None, 40), ["✓ No open PRs"])
 
     def test_commit_prefixes_are_dropped(self):
         self.assertEqual([pulls.title(t) for t in ("feat(spobik): Add x", "fix: y", "chore!: z", "Fix the bug", "feat:", None)],

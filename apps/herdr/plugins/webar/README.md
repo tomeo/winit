@@ -154,7 +154,7 @@ Panes from earlier versions labelled `Pulse` are adopted and renamed to
 ## Open PRs
 
 The fourth pane, titled PRs and below Vartex Pulse, lists every open pull
-request (drafts included, dimmed) in the `Vartex-AB` and
+request ready for review (drafts excluded) in the `Vartex-AB` and
 `Wesports-Scandinavia-AB` GitHub organizations, one line each with no gaps:
 short repository name and PR number, short author and as much of the title as
 fits, such as `ar#568 ti Guard retir…`. Short names are listed in `REPO_SHORT`
