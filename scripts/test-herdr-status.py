@@ -63,5 +63,37 @@ class StatusTests(unittest.TestCase):
                     self.assertNotEqual(failure.exception.code, 0)
 
 
+class MailCountTests(unittest.TestCase):
+    def test_in_progress_is_always_last(self):
+        main = load("inkorgen")["main"]
+        for total, unread, expected in (
+            (99, 11, "📬 99 (11) 🟡 3"),
+            (5, 0, "📪 5 🟡 3"),
+            (0, 0, "📭 🟡 3"),
+        ):
+            with self.subTest(total=total, unread=unread):
+                output = io.StringIO()
+                with patch("subprocess.run") as token, patch.dict(main.__globals__, {
+                    "get_json": lambda path, auth: (
+                        {"totalItemCount": total, "unreadItemCount": unread}
+                        if "/inbox?" in path else {"value": [{"totalItemCount": 3}]}
+                    ),
+                }), contextlib.redirect_stdout(output):
+                    token.return_value.returncode = 0
+                    token.return_value.stdout = "test-token"
+                    main()
+                self.assertEqual(output.getvalue().strip(), expected)
+
+    def test_missing_folder_is_a_failure_instead_of_zero(self):
+        main = load("inkorgen")["main"]
+        with patch("subprocess.run") as token, patch.dict(main.__globals__, {
+            "get_json": lambda path, auth: {"value": []},
+        }):
+            token.return_value.returncode = 0
+            token.return_value.stdout = "test-token"
+            with self.assertRaises(RuntimeError):
+                main()
+
+
 if __name__ == "__main__":
     unittest.main()
