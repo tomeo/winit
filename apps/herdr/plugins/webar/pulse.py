@@ -185,7 +185,7 @@ def problems(data):
         else:
             mark, color, rank = "?", "33", 1
         rows.append((rank, mark, color, clean(panel.get("title") or "?"), clean(panel.get("summary") or ""),
-                     panel.get("id")))
+                     panel.get("id"), panel.get("details")))
     return [row[1:] for row in sorted(rows, key=lambda row: row[0])]
 
 
@@ -213,7 +213,7 @@ def lines_for(data, error, width, titles_only=False, now=None):
         lines.append("✓ Order flow OK")
     now = time.time() if now is None else now
     details = data.get("details") or {}
-    for mark, color, title, summary, panel_id in rows:
+    for mark, color, title, summary, panel_id, checks in rows:
         processes = [row for row in details.get("found", []) if row[0] == panel_id]
         if processes:
             # Name each failing process and how long it has failed, not a count.
@@ -221,6 +221,17 @@ def lines_for(data, error, width, titles_only=False, now=None):
                 since = details.get("since", {}).get(app_id)
                 badge = age(now - since) if since else "?"
                 lines.append(ColoredLine(f"{badge} {name}", "0", badge, STATUS_BADGE))
+            continue
+        if isinstance(checks, list) and checks:
+            for check in checks:
+                if not isinstance(check, dict):
+                    continue
+                name = clean(check.get("name") or "Unknown instance")
+                check_mark, check_color = MARKS.get(check.get("state"), MARKS["unknown"])
+                lines.append(ColoredLine(f"{check_mark} {title}: {name}", check_color))
+                reason = clean(check.get("reason") or "")
+                if reason and not titles_only:
+                    lines += ["  " + part for part in textwrap.wrap(reason, max(1, width - 2))]
             continue
         if mark == "!":
             # Third parties: no heading, one short grey line per service,

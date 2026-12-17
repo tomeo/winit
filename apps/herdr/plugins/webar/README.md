@@ -127,7 +127,11 @@ python apps/herdr/plugins/webar/site_watch.py --once
 The third pane, titled Vartex Pulse and below Site Watch, shows the Pulse verdict: `✓ Order flow OK`
 when every area is within limits, otherwise one line per area, worst first
 (`×` needs attention, `?` status unknown), with Pulse's own short summary
-wrapped beneath. For the process check areas (E37 to Garp, Garp to Ongoing,
+wrapped beneath.
+Order-channel warnings name each affected instance and show Pulse's own reason
+instead of only an aggregate count. Missing or stale observations remain unknown.
+
+For the process check areas (E37 to Garp, Garp to Ongoing,
 Ongoing to Garp) it instead names each failing job (its Windows service or scheduled task name) and how long it has
 failed, time first in white on red, such as `13m Ongoing_Hästveda`, from `/api/sync-apps`. Pulse keeps
 no history, so the panel remembers when it first saw each failure in

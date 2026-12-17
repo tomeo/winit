@@ -57,6 +57,22 @@ class PulseTests(unittest.TestCase):
         self.assertEqual(pulse.services("Cloudflare (degraded), OpenAI"),
                          [("Cloudflare", "degraded"), ("OpenAI", "")])
 
+    def test_order_attention_names_the_instance_and_reason(self):
+        order = panel("Order channels", "issue", "1 of 3 instances need attention")
+        order["details"] = [{"name": "Fitness", "state": "issue",
+                             "reason": "Latest webshop order is older than the active limit."}]
+        data = {"panels": [order]}
+        lines = pulse.lines_for(data, None, 36)
+        self.assertEqual(lines[0], "× Order channels: Fitness")
+        self.assertIn("older than the active limit.", " ".join(str(line).strip() for line in lines))
+        self.assertNotIn("1 of 3", " ".join(lines))
+        self.assertEqual(pulse.lines_for(data, None, pulse.fit.UNWRAPPED, titles_only=True),
+                         ["× Order channels: Fitness"])
+        order["details"][0].update(name="MC\x1b[2J", state="unknown", reason="Snapshot missing")
+        lines = pulse.lines_for(data, None, 40)
+        self.assertTrue(lines[0].startswith("? Order channels: MC"))
+        self.assertNotIn("\x1b", "".join(lines))
+
     def test_single_order_exceptions_are_not_shown(self):
         data = {"panels": [panel("Sites", "ok")], "exceptions": [panel("Rull order matching", "issue", "late")]}
         self.assertEqual(pulse.lines_for(data, None, 40), ["✓ Order flow OK"])
